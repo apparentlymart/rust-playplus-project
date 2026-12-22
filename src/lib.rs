@@ -1,0 +1,26 @@
+#![feature(dirfd)]
+
+use std::{fs::Dir, io::Read};
+
+pub mod settings;
+
+pub struct Project {
+    dir: Dir,
+}
+
+impl Project {
+    pub fn open_dir(path: impl AsRef<std::path::Path>) -> Result<Self, std::io::Error> {
+        let dir = Dir::open(path)?;
+        Ok(Self { dir })
+    }
+
+    pub fn open_settings<'buf>(&self) -> Result<settings::Settings<'buf>, std::io::Error> {
+        let mut f = self.dir.open_file("settings")?;
+        let mut buf = Vec::new();
+        f.read_to_end(&mut buf)?;
+        Ok(settings::Settings::for_bytes_owned(buf))
+    }
+}
+
+#[cfg(test)]
+mod tests;
