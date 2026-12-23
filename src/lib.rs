@@ -14,11 +14,11 @@ impl Project {
         Ok(Self { dir })
     }
 
-    pub fn open_settings<'buf>(&self) -> Result<settings::Settings<'buf>, std::io::Error> {
+    pub fn open_settings<'buf>(&self) -> Result<settings::Settings, std::io::Error> {
         let mut f = self.dir.open_file("settings")?;
         let mut buf = Vec::new();
         f.read_to_end(&mut buf)?;
-        Ok(settings::Settings::for_bytes_owned(buf))
+        settings::Settings::from_bytes(buf)
     }
 }
 
