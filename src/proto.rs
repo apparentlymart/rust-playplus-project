@@ -1,7 +1,35 @@
+use std::borrow::Borrow;
+
 use protobuf_core::FieldValue;
 
 pub(crate) trait UpdateFromProtobuf: Default {
     fn update_from_protobuf(&mut self, new_value: FieldValue<&[u8]>) -> Result<(), std::io::Error>;
+}
+
+#[derive(Debug, Default, Clone)]
+pub(crate) struct Repeated<T> {
+    items: Vec<T>,
+}
+
+impl<T: UpdateFromProtobuf + Default> UpdateFromProtobuf for Repeated<T> {
+    fn update_from_protobuf(&mut self, new_value: FieldValue<&[u8]>) -> Result<(), std::io::Error> {
+        let mut new = T::default();
+        <T as UpdateFromProtobuf>::update_from_protobuf(&mut new, new_value)?;
+        self.items.push(new);
+        Ok(())
+    }
+}
+
+impl<T> AsRef<[T]> for Repeated<T> {
+    fn as_ref(&self) -> &[T] {
+        &self.items
+    }
+}
+
+impl<T> Borrow<[T]> for Repeated<T> {
+    fn borrow(&self) -> &[T] {
+        &self.items
+    }
 }
 
 macro_rules! ufp_uint {
