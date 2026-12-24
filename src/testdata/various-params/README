@@ -1,0 +1,48 @@
+This is a contrived test project which intentionally has various different
+settings dialed in to use for analysis:
+
+Scale: E Locrian
+
+Jack Channel 1's CC mapping has numbers 1-8 in the order they appear in MidiStepParams field numbering
+
+Audio tracks:
+Row 1: Notes from C4 to C5 in 1-semitone steps
+Row 2: Bit depths from 16 bits down to 4 bits
+Row 3: Volume from -8 db to +7db
+Row 4: "Move" from -8 to +7
+Row 5: Micromove from -8 to +7
+Row 6: Filter cutoff from low pass 7 to high pass 6, with low pass 100 and high pass 100 in the first and last steps
+Row 7: Repeat types, in knob selection order
+Row 8: Chance types, in knob selection order
+
+Tempos:
+1: 1/1
+2: 2/3
+3: 1/2
+4: 1/3
+5: 3/2
+6: 2/1
+7: 3/1
+8: 3/1 (and track swing 25%)
+
+MIDI tracks:
+Row 1: Notes from C4 to C5 in 1-semitone steps, and then step index 15 has "no note" selected
+Row 2: Note lengths from 0 to 2.75 in 0.25 increments
+Row 3: Various velocity values, with 0 on left and 127 on right
+Row 4: Pitch bend
+Row 5: "Device":
+ - Jack channels 1-16
+ - USB channels 1-16
+ - Synth slots 1, 2, 3 (with this third page of steps currently visible on the grid)
+Row 6: USB channel 1, programs 0-16
+Row 7: Repeat types, in knob selection order
+Row 8: Repeat grids, in knob selection order
+
+Synth 1: VAP, Polyphony 3, Gain -9 dB, Panning Center
+Synth 2: ACD, Polyphony 1, Gain 0 dB, Panning 100L
+Synth 3: WTFM, Polyphony "Off", Gain 12 dB, Panning 100R
+
+The samples were originally valid .wav files on-device, but they are stored as
+zero-byte placeholders here because they had been Polyend-supplied samples that
+I don't have the right to distribute. The presence of the files is enough for
+our purposes because this library only cares about metadata anyway.

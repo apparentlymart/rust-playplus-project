@@ -46,3 +46,46 @@ fn test_pattern_basic() {
     let steps = track0.steps();
     assert_eq!(steps.len(), 64, "pattern.tracks()[0].steps().len");
 }
+
+#[test]
+fn test_vp_notes() {
+    use crate::patterns::{Pattern, Track};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let sample_track = &tracks[0];
+    let midi_track = &tracks[8];
+    let sample_steps = sample_track.steps();
+    let midi_steps = midi_track.steps();
+    assert!(sample_steps.len() >= 13, "not enough sample steps");
+    assert!(midi_steps.len() >= 13, "not enough sample steps");
+    for idx in 0..13 {
+        // MIDI note 60 is our starting note, which is C4 in the Play/Play+,
+        // following the Roland numbering convention.
+        let want = (60 + idx) as u8;
+        let sample_step = &sample_steps[idx];
+        let midi_step = &midi_steps[idx];
+        assert!(sample_step.active(), "sample step {idx} is not active");
+        assert!(midi_step.active(), "MIDI step {idx} is not active");
+        assert_eq!(
+            sample_step.sample_params().note(),
+            want,
+            "wrong note value for sample step"
+        );
+        assert_eq!(
+            midi_step.midi_params().note(),
+            want,
+            "wrong note value for MIDI step"
+        );
+    }
+    let no_note_step = &midi_steps[15];
+    assert!(no_note_step.active(), "MIDI 'no note' step is not active");
+    // TODO: This should actually be detected as the parameter not being
+    // set at all, but we don't have the concept of an unset parameter
+    // implemented yet.
+    assert_eq!(
+        no_note_step.midi_params().note(),
+        0,
+        "wrong note value for MIDI 'no note' step"
+    );
+}
