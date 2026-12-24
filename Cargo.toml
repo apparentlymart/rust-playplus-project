@@ -5,3 +5,7 @@ version = "0.1.0"
 
 [dependencies]
 protobuf-core = "0.6.0"
+
+[features]
+default = ["project"]
+project = []

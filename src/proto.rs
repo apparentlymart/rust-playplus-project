@@ -155,6 +155,7 @@ impl UpdateFromProtobuf for String {
 
 macro_rules! protobuf_struct {
     {
+        $( #[$attr:meta] )*
         $v:vis struct $n:ident {
             $(
                 #[$fnum:literal] $fname:ident : $fty:ty
@@ -162,6 +163,7 @@ macro_rules! protobuf_struct {
         }
         impl $impl:tt
      } => {
+        $( #[$attr] )*
         #[derive(Debug, Default, Clone)]
         $v struct $n {
             $(

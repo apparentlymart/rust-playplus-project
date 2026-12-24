@@ -1,18 +1,89 @@
+//! Representation of patterns, tracks, and steps.
+//!
+//! The concepts represented in this module describe the main music data in a
+//! project. The system is heirarchical with the following concepts:
+//!
+//! - A _pattern_ is the top-level container, and each project can contain up
+//!   to 128 distinct projects with indices 0 through 127. These correspond to
+//!   the 128 buttons in the 16 by 8 grid of the "Patterns" view.
+//!
+//!    Each pattern is stored in its own file, and represented in this library
+//!    by [`Pattern`].
+//!
+//! - Each pattern has 16 _track slots_ numbered 0 through 15, where the first
+//!   half (0 through 7) contain audio (i.e. sample-based) tracks, and the
+//!   second half (8 through 15) contain MIDI/Synth tracks.
+//!
+//!    Each track slot has the data for a single track loaded into it, but
+//!    the "Variation" view on the Play/Play+ grid allows switching between
+//!    a selection of different tracks in each slot that are called
+//!    "variations", described later.
+//!
+//!    The track that's currently active in each of the track slots is described
+//!    by the result of [`Pattern::tracks`].
+//!
+//! - A _track_ corresponds to a horizontal row of music events on the
+//!   Play/Play+ grid.
+//!
+//!     Each track slot can have up to 16 different tracks that are called
+//!     _variations_. Only the currently-selected variation in each track slot
+//!     is directly accessible through a [`Pattern`] object, and so to access
+//!     other variations you'll need to use
+//!     [`super::Project::read_variation_track`].
+//!
+//!     Each track is stored in its own file, and represented in this library
+//!     by [`Track`].
+//!
+//! - Each track has up to 64 _steps_ which can call for either a sample to be
+//!   played or for MIDI events to be generated depending on which track slot
+//!   the track belongs to.
+//!
+//!     During playback, the steps are visited in an order decided by the
+//!     track's play mode ([`Track::play_mode`]) at a rate decided by the
+//!     track's tempo modifier (which this library does not currently represent).
+//!
+//!     A step can either be active or inactive. Inactive steps cause no event
+//!     at all and so all of their settings are irrelevant.
+//!
+//!     Steps are stored inside the track they belong to, and represented in
+//!     this library by [`Step`]. However, that's just an abstract container
+//!     for all steps, and so you'll need to access the main parameters of the
+//!     step differently depending on what kind of track it belongs to:
+//!
+//!     - For tracks in audio track slots (0-7), use [`Step::sample_params`]
+//!       to obtain a [`SampleStepParams`] object.
+//!     - For tracks in MIDI/synth track slots (8-15), use [`Step::midi_params`]
+//!       to obtain a [`MidiStepParams`] object.
+//!
+//! The other types in this package represent the range of various fields
+//! belonging to the main types described above.
 use protobuf_core::FieldValue;
 
 use crate::proto::{Repeated, UpdateFromProtobuf, protobuf_struct};
 
 protobuf_struct! {
+    /// One of up to 128 patterns visible on the "Patterns" view on the
+    /// Play/Play+ grid.
+    ///
+    /// Refer to the module-level documentation for more information on how
+    /// the "pattern" concept participates in the Play/Play+ music data model.
     pub struct Pattern {
         #[1] tracks: Repeated<Track>,
         #[2] tempo: f32
     }
     impl {
-        pub fn open_file(path: impl AsRef<std::path::Path>) -> Result<Self, std::io::Error> {
+        /// Opens the file at the given path and attempts to interpret its
+        /// content as a pattern, using [`Self::from_bytes`].
+        ///
+        /// If you are using [`crate::Project`] then you may prefer to use
+        /// [`crate::Project::read_pattern`] instead.
+        pub fn read_file(path: impl AsRef<std::path::Path>) -> Result<Self, std::io::Error> {
             let buf = std::fs::read(path)?;
             Self::from_bytes(buf)
         }
 
+        /// Attempts to interpret the given bytes as the content of a pattern
+        /// file.
         pub fn from_bytes(bytes: impl AsRef<[u8]>) -> Result<Self, std::io::Error> {
             let mut ret = Self::default();
             ret.update_from_protobuf(FieldValue::Len(bytes.as_ref()))?;
@@ -20,12 +91,18 @@ protobuf_struct! {
         }
 
         /// Returns [Track] objects representing the currently-selected
-        /// variation in each of the 16 tracks, where the first eight are
+        /// variation in each of the 16 track slots, where the first eight are
         /// the sample tracks and the second eight are the synth or MIDI tracks.
+        ///
+        /// Note that the pattern object actually contains a full copy of
+        /// whatever variation tracks were active in each slot when the project
+        /// was saved, and this function returns those copies rather than the
+        /// variation tracks themselves.
         pub fn tracks(&self) -> &[Track] {
             self.tracks.as_ref()
         }
 
+        /// Returns the tempo of the pattern in beats per minute.
         pub fn tempo(&self) -> f32 {
             self.tempo
         }
@@ -33,29 +110,58 @@ protobuf_struct! {
 }
 
 protobuf_struct! {
+    /// A single track that is a variation from one of the track slots in a project.
+    ///
+    /// Refer to the module-level documentation for more information on how
+    /// the "track" concept participates in the Play/Play+ music data model.
     pub struct Track {
         #[1] steps: Repeated<Step>,
         #[2] length: u8,
         #[6] variation_index: u8,
-        #[7] swing_percent: u8,
+        #[7] swing: u8,
         #[8] play_mode: u32,
         #[9] variations_mask: TrackVariationsMask
     }
     impl {
-        pub fn open_file(path: impl AsRef<std::path::Path>) -> Result<Self, std::io::Error> {
+        /// Opens the file at the given path and attempts to interpret its
+        /// content as a standalone track, using [`Self::from_bytes`].
+        ///
+        /// If you are using [`crate::Project`] then you may prefer to use
+        /// [`crate::Project::read_variation_track`] instead.
+        pub fn read_file(path: impl AsRef<std::path::Path>) -> Result<Self, std::io::Error> {
             let buf = std::fs::read(path)?;
             Self::from_bytes(buf)
         }
 
+        /// Attempts to interpret the given bytes as the content of a standalone
+        /// track file.
         pub fn from_bytes(bytes: impl AsRef<[u8]>) -> Result<Self, std::io::Error> {
             let mut ret = Self::default();
             ret.update_from_protobuf(FieldValue::Len(bytes.as_ref()))?;
             Ok(ret)
         }
 
+        /// Returns all of the steps from the track that are within the current
+        /// track length.
+        ///
+        /// If you shorten a track after already having placed notes in later
+        /// steps then those are still stored in the track but are not played
+        /// back and are not included in the result of this function. You can
+        /// use [`Self::extraneous_steps`] to access any additional steps
+        /// beyond the current track length.
         pub fn steps(&self) -> &[Step] {
             let count = core::cmp::min(self.length as usize, self.steps.len());
             &self.steps.as_ref()[..count]
+        }
+
+        /// Returns an iterator over only the steps that are marked as "active",
+        /// meaning that they can cause music events to occur.
+        ///
+        /// Each result includes the index of the step, since filtering out
+        /// inactive steps makes the resulting steps non-contiguous. The results
+        /// are ordered by step index.
+        pub fn active_steps(&self) -> impl Iterator<Item = (u8, &Step)> {
+            self.steps().iter().enumerate().filter(|(_, step)| step.active()).map(|(idx, step)| (idx as u8, step))
         }
 
         /// Returns any stored steps that are beyond the length of the track.
@@ -72,24 +178,36 @@ protobuf_struct! {
             &self.steps.as_ref()[count..]
         }
 
-        /// Returns which variation is selected for this track.
+        /// Returns which variation is selected for this track slot.
         ///
-        /// This is only meaningful when the [Track] cane directly from a
-        /// [Pattern], in which case the object is describing whichever
+        /// This is only meaningful when the [`Track`] came directly from a
+        /// [`Pattern`], in which case the object is describing whichever
         /// variation was active when the project was saved.
         ///
-        /// A [Track] loaded directly from a track variation file (with the
-        /// ".track" suffix) may or may not reflect the correct variation index,
+        /// A [`Track`] loaded directly from a track variation file (with the
+        /// `.track` suffix) may or may not reflect the correct variation index,
         /// because in that case it's the filename that's authoritative for the
         /// variation index.
         pub fn variation_index(&self) -> u8 {
             self.variation_index
         }
 
-        pub fn swing_percent(&self) -> u8 {
-            self.swing_percent
+        /// Returns the swing value for this track, as a percentage.
+        ///
+        /// 50% is the neutral value which effectively disables swing. Lower
+        /// values cause notes to play early, and higher values cause notes
+        /// to play late. The range of valid values is 25% to 75%.
+        pub fn swing(&self) -> u8 {
+            self.swing
         }
 
+        /// Returns the play mode for this track, which decides which order
+        /// the steps are to be visited in during playback.
+        pub fn play_mode(&self) -> TrackPlayMode {
+            self.play_mode.into()
+        }
+
+        /// Returns the raw integer equivalent of [`Self::play_mode`].
         pub fn play_mode_raw(&self) -> u32 {
             self.play_mode
         }
@@ -98,8 +216,10 @@ protobuf_struct! {
         /// track. Variation indices correspond to the 16 columns of the
         /// track when the "Variation" mode is selected for it.
         ///
-        /// This is only meaningful when the [Track] came directly from a
-        /// [Pattern], describing which other variations are selectable.
+        /// This is only meaningful when the [`Track`] came directly from a
+        /// [`Pattern`], describing which other variations are selectable.
+        /// Each variation is stored in its own file, which you can load using
+        /// [`super::Project::read_variation_track`] or [`Track::read_file`].
         pub fn variations_available(&self) -> TrackVariationsMask {
             self.variations_mask
         }
@@ -107,12 +227,24 @@ protobuf_struct! {
 }
 
 protobuf_struct! {
+    /// A single playback step inside a [`Track`].
+    ///
+    /// Refer to the module-level documentation for more information on how
+    /// the "step" concept participates in the Play/Play+ music data model.
+    ///
+    /// Use either [`Self::sample_params`] or [`Self::midi_params`] to access
+    /// the parameters for the step, depending on whether this step belongs
+    /// to an audio (sample) track or to a MIDI/synth track.
     pub struct Step {
         #[1] params: StepParams,
         #[2] active: bool,
         #[3] params_mask: u32
     }
     impl {
+        /// Indicates whether this step is active or not.
+        ///
+        /// Inactive steps are completely skipped during playback, and so their
+        /// parameters are irrelevant and meaningless.
         pub fn active(&self) -> bool {
             self.active
         }
@@ -131,6 +263,8 @@ protobuf_struct! {
     }
 }
 
+/// Indicates which of the 16 possible variation indices available in a track
+/// slot actually have a variation track associated with them.
 #[derive(Default, Clone, Copy)]
 pub struct TrackVariationsMask(u16);
 
@@ -151,6 +285,23 @@ impl TrackVariationsMask {
         }
         let mask = 1_u16 << idx;
         (self.0 & mask) != 0
+    }
+
+    /// Returns an iterator over the variation indices that are marked as
+    /// being present.
+    ///
+    /// It should then be possible to load the [`Track`] for each of the
+    /// variations from its own file using
+    /// [`super::Project::read_variation_track`] or [`Track::read_file`].
+    /// However, it is probably better to rely directly on what files are
+    /// present in the project directory, instead of trusting this secondary
+    /// copy of that information.
+    pub fn indices(self) -> impl Iterator<Item = u8> {
+        let v = self.0;
+        (0_u8..15_u8).filter(move |idx| {
+            let mask = 1_u16 << idx;
+            (v & mask) != 0
+        })
     }
 }
 
@@ -217,6 +368,7 @@ macro_rules! step_params_struct {
         $( #[$attr:meta] )*
         $vis:vis struct $name:ident {
             $(
+                $(#[doc = $fdoc:literal])*
                 #[$fnum:literal] $fname:ident : $fty:ty
             ),*
         }
@@ -228,6 +380,7 @@ macro_rules! step_params_struct {
         }
         impl<'a> $name<'a> {
             $(
+                $(#[doc = $fdoc])*
                 pub fn $fname(&self) -> $fty {
                     <$fty as FromRawStepParam>::from_raw_step_param(self.params.0[$fnum])
                 }
@@ -240,27 +393,78 @@ step_params_struct! {
     /// The parameters for a [`Step`] interpreted as appropriate for an audio
     /// (sample) track, i.e. track indices 0 through 7.
     pub struct SampleStepParams {
+        /// The sample volume adjustment.
+        ///
+        /// The encoding of this field is not clear to the author yet, and so
+        /// this is just returning the raw value. This is likely to change in
+        /// a later release to instead be an f32 representing the relative
+        /// adjustment in decibels, where zero is neutral.
         #[0] volume: u16,
+        /// The position of the sample in the stereo field.
+        ///
+        /// Zero is center, -100 is full left, and +100 is full right.
         #[1] panning: i16,
+        /// Selects either lowpass filter, highpass filter, or no filter, and
+        /// when activated selects the cutoff frequency.
+        ///
+        /// Negative values select lowpass filter, positive values highpass
+        /// filter, and zero disables the filter.
         #[2] filter_cutoff: i16,
+        /// Selects the resonance applied by the filter at the frequency
+        /// selected in [`Self::filter_cutoff`], as a percentage.
         #[3] filter_resonance: u16,
+        /// Selects the bit depth reduction setting.
+        ///
+        /// (The encoding of this field is not clear to the author yet and
+        /// may change in future releases.)
         #[4] bit_depth: u8,
+        /// Selects the overdrive percentage.
         #[5] overdrive: u16,
+        /// Selects the note to play.
+        ///
+        /// (TODO: Is this just a normal MIDI note value, or some other encoding?)
         #[6] note: u8,
+        /// Selects the amount of the signal to send to the main delay effect,
+        /// as a percentage.
         #[7] delay_send: u16,
+        /// Selects the amount of the signal to send to the main reverb effect,
+        /// as a percentage.
         #[8] reverb_send: u16,
+        /// Selects the sample to be played by its index into the project's
+        /// sample bank.
         #[9] sample_idx: u16,
+        /// Selects the start position within the sample.
         #[10] sample_start: u16,
+        /// Selects the end position within the sample.
         #[11] sample_end: u16,
+        /// Selects a micro pitch adjustment in cents, from -100 to 100 cents.
         #[12] micro_tune: i16,
+        /// Configures a "fade in" time at the start of sample playback, as
+        /// a percentage of the total length of the sample.
         #[13] sample_attack: u16,
+        /// Configures a "fade out" time at the end of sample playback, as
+        /// a percentage of the total length of the sample.
         #[14] sample_decay: u16,
+        /// Specifies the index of the folder that the sample was selected from.
+        ///
+        /// This doesn't appear to actually affect playback, but it does affect
+        /// which samples are available for selection on the "Sample" knob when
+        /// editing the step.
         #[15] sample_folder_idx: u16,
+        /// Selects the type of repeat ratcheting to use for this step.
         #[16] repeat_type: RepeatType,
+        /// Selects the step repetition density for the "repeat" feature.
         #[17] repeat_grid: RepeatGrid,
+        /// Selects the "chance" mode used for this step. This allows various
+        /// aspects of the step's behavior to be adjusted between repeated
+        /// visits to the same step during playback.
         #[18] chance_type: ChanceTypeSelection,
+        /// Selects the action that should occur when the configured chance mode
+        /// is active for the step.
         #[19] chance_action: ChanceAction,
+        /// TODO: This may not actually be the correct interpretation of this field.
         #[20] main_move: i16, // TODO: Confirm if these last two are actually correct
+        /// TODO: This may not actually be the correct interpretation of this field.
         #[21] micro_move: i16
     }
 }
@@ -269,27 +473,67 @@ step_params_struct! {
     /// The parameters for a [`Step`] interpreted as appropriate for a MIDI/synth
     /// track, i.e. track indices 8 through 15.
     pub struct MidiStepParams {
+        /// Selects the MIDI velocity value to use for this step.
         #[0] velocity: u8,
+        /// Selects the time between the "note on" and "note off" MIDI messages
+        /// caused by this step.
         #[1] note_length: u16,
-        #[2] cc74: u8,
-        #[3] cc71: u8,
-        #[4] cc13: u8,
-        #[5] cc12: u8,
+        /// Selects the value for whichever CC is associated with the
+        /// "Filter Cutoff" knob on this channel (defaulting to CC#74).
+        #[2] cc_filter_cutoff: u8,
+        /// Selects the value for whichever CC is associated with the
+        /// "Filter Resonance" knob on this channel (defaulting to CC#71).
+        #[3] cc_filter_resonance: u8,
+        /// Selects the value for whichever CC is associated with the
+        /// "Bit Depth" knob on this channel (defaulting to CC#13).
+        #[4] cc_bit_depth: u8,
+        /// Selects the value for whichever CC is associated with the
+        /// "Overdrive" knob on this channel (defaulting to CC#12).
+        #[5] cc_overdrive: u8,
+        /// Selects the MIDI note to play.
         #[6] note: u8,
-        #[7] cc19: u8,
-        #[8] cc17: u8,
+        /// Selects the value for whichever CC is associated with the
+        /// "Delay Send" knob on this channel (defaulting to CC#19).
+        #[7] cc_delay_send: u8,
+        /// Selects the value for whichever CC is associated with the
+        /// "Reverb Send" knob on this channel (defaulting to CC#17).
+        #[8] cc_reverb_send: u8,
+        /// Selects the MIDI channel to use for the MIDI messages caused by this
+        /// step.
+        ///
+        /// (TODO: Does this also somehow encode whether the note is sent on
+        /// the MIDI Jack, USB MIDI, or to one of the synth slots?)
         #[9] channel: u8,
+        /// Selects a chord type to play, which means that the step can
+        /// potentially generate multiple "note on" and "note off" events
+        /// at once to play all of the notes of a chord defined by the chord
+        /// type and the node.
         #[10] chord: MidiChordType,
         // 11 intentionally skipped because it doesn't seem to be used?
         #[12] pitch_bend: i16,
-        #[13] cc22: u8,
-        #[14] cc75: u8,
+        /// Selects the value for whichever CC is associated with the
+        /// "Sample Attack" knob on this channel (defaulting to CC#22).
+        #[13] cc_sample_attack: u8,
+        /// Selects the value for whichever CC is associated with the
+        /// "Sample Decay" knob on this channel (defaulting to CC#75).
+        #[14] cc_sample_decay: u8,
+        /// Selects a value to use in a "program change" message caused by
+        /// this step, or a synth patch to select.
         #[15] program: u8,
+        /// Selects the type of repeat ratcheting to use for this step.
         #[16] repeat_type: RepeatType,
+        /// Selects the step repetition density for the "repeat" feature.
         #[17] repeat_grid: RepeatGrid,
+        /// Selects the "chance" mode used for this step. This allows various
+        /// aspects of the step's behavior to be adjusted between repeated
+        /// visits to the same step during playback.
         #[18] chance_type: ChanceTypeSelection,
+        /// Selects the action that should occur when the configured chance mode
+        /// is active for the step.
         #[19] chance_action: ChanceAction,
+        /// TODO: This may not actually be the correct interpretation of this field.
         #[20] main_move: i16, // TODO: Confirm if these last two are actually correct
+        /// TODO: This may not actually be the correct interpretation of this field.
         #[21] micro_move: i16
     }
 }
@@ -312,6 +556,10 @@ impl FromRawStepParam for u8 {
     }
 }
 
+/// The type of effect selected for the "repeat" feature on a [`Step`].
+///
+/// Refer to the Play/Play+ manuals (or experiment on your device) to learn
+/// what each of these repeat types does.
 #[repr(u8)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum RepeatType {
@@ -345,6 +593,10 @@ impl FromRawStepParam for RepeatType {
     }
 }
 
+/// The step repetition density for the "repeat" feature on a [`Step`].
+///
+/// This is used along with [`RepeatType`] to define the repeat behavior,
+/// and is irrelevant for [`RepeatType::Off`].
 #[repr(u8)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum RepeatGrid {
@@ -501,13 +753,29 @@ impl FromRawStepParam for ChanceTypeSelection {
 /// that [`ChanceTypeSelection`] could not represent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChanceType {
+    /// Matches every time the step is visited.
     Always,
+    /// Matches on the specified percentage of visits to the step.
     Percent(u8),
+    /// Matches if the previous step that used chance had matched.
     GroupWithLast,
+    /// Matches for the number of visits specified in `play`, and then does not
+    /// match for the number of visits specified in `skip`, and then repeats
+    /// that sequence.
     PlaySkip { play: u8, skip: u8 },
+    /// Does not match for the number of visits specified in `skip`, and then
+    /// matches for the number of visits specified in `play`, and then repeats
+    /// that sequence.
     SkipPlay { skip: u8, play: u8 },
 }
 
+/// Specifies which action should be performed for a [`Step`] based on its
+/// [`ChanceType`].
+///
+/// The selected action occurs when the chance type matches. For example,
+/// selecting [`ChanceAction::PlayStep`] along with one of the
+/// [`ChanceType::Percent`] options means that the step will cause events
+/// only the specified percentage of the time.
 #[repr(u8)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum ChanceAction {
@@ -533,6 +801,11 @@ impl FromRawStepParam for ChanceAction {
     }
 }
 
+/// Specifies what chord to play, if any, for a [`Step`] in a MIDI/Synth track.
+///
+/// When any variant other than [`MidiChordType::None`] is selected, the step
+/// causes multiple "note on" events at once for all notes in the chord defined
+/// by the step's note and the selected chord type.
 #[repr(u8)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum MidiChordType {
@@ -566,5 +839,60 @@ impl FromRawStepParam for MidiChordType {
         }
         // Safety: We checked for valid range above
         unsafe { core::mem::transmute(raw as u8) }
+    }
+}
+
+/// Defines what order the steps of a track are visited in.
+///
+/// Refer to the Play/Play+ manual (or experiment on your device) to learn
+/// exactly what each of these play modes does. During playback you can observe
+/// the order by watching the steps being highlighted on the grid.
+#[repr(u8)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum TrackPlayMode {
+    Forward = 0,
+    Reverse = 1,
+    FirstSteps = 2,
+    GoGo = 3,
+    TwoStepper = 4,
+    Thumper = 5,
+    Doublestep = 6,
+    Euphoria = 7,
+    Tristram = 8,
+    Funkster = 9,
+    Trigger = 10,
+    Hattrick = 11,
+    Averidger = 12,
+    Reorganizer = 13,
+    Mashup = 14,
+    Mirror = 15,
+    Clublab = 16,
+    Clubdub = 17,
+    Repeater = 18,
+    TheEnd = 19,
+    Tripler = 20,
+    Breaker = 21,
+    Stomper = 22,
+    Tetris = 23,
+    Recognizer = 24,
+    Varibeat = 25,
+    Complicator = 26,
+    NinthGrade = 27,
+    Irregulario = 28,
+    Stepper = 29,
+    Revizor = 30,
+    Baker = 31,
+    Lab = 32,
+    Dub = 33,
+    Pixelizer = 34,
+}
+
+impl From<u32> for TrackPlayMode {
+    fn from(value: u32) -> Self {
+        if value > 34 {
+            return TrackPlayMode::Forward;
+        }
+        // Safety: We checked for valid range above
+        unsafe { core::mem::transmute(value as u8) }
     }
 }

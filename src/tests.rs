@@ -10,7 +10,7 @@ fn test_settings_basic() {
     );
     assert_eq!(
         settings.scale(),
-        Ok(Scale::new(ScaleRootNote::G, ScaleType::PentatonicMajor)),
+        Scale::new(ScaleRootNote::G, ScaleType::PentatonicMajor),
         "scale"
     );
 }
