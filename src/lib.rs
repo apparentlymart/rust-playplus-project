@@ -4,6 +4,7 @@ use std::{fs::Dir, io::Read};
 
 pub(crate) mod proto;
 
+pub mod sample_metadata;
 pub mod settings;
 
 pub struct Project {
@@ -21,6 +22,15 @@ impl Project {
         let mut buf = Vec::new();
         f.read_to_end(&mut buf)?;
         settings::Settings::from_bytes(buf)
+    }
+
+    pub fn open_samples_metadata<'buf>(
+        &self,
+    ) -> Result<sample_metadata::SamplesMetadata, std::io::Error> {
+        let mut f = self.dir.open_file("samples/samplesMetadata")?;
+        let mut buf = Vec::new();
+        f.read_to_end(&mut buf)?;
+        sample_metadata::SamplesMetadata::from_bytes(buf)
     }
 }
 

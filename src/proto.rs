@@ -11,6 +11,12 @@ pub(crate) struct Repeated<T> {
     items: Vec<T>,
 }
 
+impl<T> Repeated<T> {
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+}
+
 impl<T: UpdateFromProtobuf + Default> UpdateFromProtobuf for Repeated<T> {
     fn update_from_protobuf(&mut self, new_value: FieldValue<&[u8]>) -> Result<(), std::io::Error> {
         let mut new = T::default();

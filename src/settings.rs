@@ -32,7 +32,7 @@ protobuf_struct! {
             Self::from_bytes(buf)
         }
 
-        pub(crate) fn from_bytes(bytes: impl AsRef<[u8]>) -> Result<Self, std::io::Error> {
+        pub fn from_bytes(bytes: impl AsRef<[u8]>) -> Result<Self, std::io::Error> {
             let mut ret = Self::default();
             ret.update_from_protobuf(FieldValue::Len(bytes.as_ref()))?;
             Ok(ret)
