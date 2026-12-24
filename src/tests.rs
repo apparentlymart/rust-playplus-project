@@ -35,3 +35,14 @@ fn test_samples_metadata_basic() {
         ]
     );
 }
+
+#[test]
+fn test_pattern_basic() {
+    use crate::patterns::{Pattern, Track};
+    let pattern = Pattern::from_bytes(include_bytes!("testdata/pattern0")).unwrap();
+    let tracks = pattern.tracks();
+    assert_eq!(tracks.len(), 16, "pattern.tracks().len");
+    let track0 = &tracks[0];
+    let steps = track0.steps();
+    assert_eq!(steps.len(), 64, "pattern.tracks()[0].steps().len");
+}
