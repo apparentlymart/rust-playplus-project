@@ -73,15 +73,3 @@ impl Project {
 
 #[cfg(test)]
 mod tests;
-
-proto::protobuf_struct! {
-    pub struct Example {
-        #[2] project_name: String,
-        #[16] tempo: f32
-    }
-    impl {
-        pub fn project_name(self) -> String {
-            self.project_name
-        }
-    }
-}
