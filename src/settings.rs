@@ -46,11 +46,17 @@ protobuf_struct! {
             &self.project_dir
         }
 
-        pub fn scale_type(&self) -> u32 {
+        pub fn scale(&self) -> Result<Scale, ()> {
+            let typ: ScaleType = self.scale_type.try_into()?;
+            let root: ScaleRootNote = self.scale_root.try_into()?;
+            Ok(Scale { typ, root })
+        }
+
+        pub fn scale_type_raw(&self) -> u32 {
             self.scale_type
         }
 
-        pub fn scale_root(&self) -> u32 {
+        pub fn scale_root_raw(&self) -> u32 {
             self.scale_root
         }
 
@@ -126,5 +132,179 @@ protobuf_struct! {
         pub fn panning(&self) -> f32 {
             self.panning
         }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Scale {
+    typ: ScaleType,
+    root: ScaleRootNote,
+}
+
+impl core::fmt::Display for Scale {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_fmt(format_args!("{} {}", self.root, self.typ))
+    }
+}
+
+impl Scale {
+    pub fn new(root: ScaleRootNote, typ: ScaleType) -> Self {
+        Self { typ, root }
+    }
+
+    pub fn typ(&self) -> ScaleType {
+        self.typ
+    }
+
+    pub fn base(&self) -> ScaleRootNote {
+        self.root
+    }
+}
+
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScaleType {
+    Chromatic = 0,
+    Minor = 1,
+    Major = 2,
+    Dorian = 3,
+    LyndianMajor = 4,
+    LyndianMinor = 5,
+    Locrian = 6,
+    Phrygian = 7,
+    PhrygianDominant = 8,
+    Mixolydian = 9,
+    MelodicMinor = 10,
+    HarmonicMinor = 11,
+    BeBopMajor = 12,
+    BeBopDorian = 13,
+    BeBopMixolydian = 14,
+    BluesMinor = 15,
+    BluesMajor = 16,
+    PentatonicMinor = 17,
+    PentatonicMajor = 18,
+    Ukrainian = 20,
+    Marva = 21,
+    Todi = 22,
+    WholeTone = 23,
+    Diminish = 24,
+    SuperLocrian = 25,
+    Hirajoshi = 26,
+    InSen = 27,
+    Yo = 28,
+    Iwato = 29,
+    WholeHalf = 30,
+    Kumoi = 31,
+    Overtone = 32,
+    DoubleHarmonic = 33,
+    Indian = 34,
+    GypsyMinor = 35,
+    NeapolitanMajor = 36,
+    NeapolitanMinor = 37,
+    Enigmatic = 38,
+}
+
+impl TryFrom<u32> for ScaleType {
+    type Error = ();
+
+    fn try_from(value: u32) -> Result<Self, Self::Error> {
+        if value > 38 {
+            return Err(());
+        }
+        // Safety: We checked above that the given value is in range
+        Ok(unsafe { core::mem::transmute(value as u8) })
+    }
+}
+
+impl core::fmt::Display for ScaleType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            ScaleType::Chromatic => "Chromatic",
+            ScaleType::Minor => "Minor",
+            ScaleType::Major => "Major",
+            ScaleType::Dorian => "Dorian",
+            ScaleType::LyndianMajor => "Lyndian Major",
+            ScaleType::LyndianMinor => "Lyndian Minor",
+            ScaleType::Locrian => "Locrian",
+            ScaleType::Phrygian => "Phrygian",
+            ScaleType::PhrygianDominant => "Phrygian Dominant",
+            ScaleType::Mixolydian => "Mixolydian",
+            ScaleType::MelodicMinor => "Melodic Minor",
+            ScaleType::HarmonicMinor => "Harmonic Minor",
+            ScaleType::BeBopMajor => "BeBop Major",
+            ScaleType::BeBopDorian => "BeBop Dorian",
+            ScaleType::BeBopMixolydian => "BeBop Mixolydian",
+            ScaleType::BluesMinor => "Blues Minor",
+            ScaleType::BluesMajor => "Blues Major",
+            ScaleType::PentatonicMinor => "Pentatonic Minor",
+            ScaleType::PentatonicMajor => "Pentatonic Major",
+            ScaleType::Ukrainian => "Ukrainian",
+            ScaleType::Marva => "Marva",
+            ScaleType::Todi => "Todi",
+            ScaleType::WholeTone => "Whole Tone",
+            ScaleType::Diminish => "Diminish",
+            ScaleType::SuperLocrian => "Super Locrian",
+            ScaleType::Hirajoshi => "Hirajoshi",
+            ScaleType::InSen => "In Sen",
+            ScaleType::Yo => "Yo",
+            ScaleType::Iwato => "Iwato",
+            ScaleType::WholeHalf => "Whole Half",
+            ScaleType::Kumoi => "Kumoi",
+            ScaleType::Overtone => "Overtone",
+            ScaleType::DoubleHarmonic => "Double Harmonic",
+            ScaleType::Indian => "Indian",
+            ScaleType::GypsyMinor => "Gypsy Minor",
+            ScaleType::NeapolitanMajor => "Neapolitan Major",
+            ScaleType::NeapolitanMinor => "Neapolitan Minor",
+            ScaleType::Enigmatic => "Enigmatic",
+        })
+    }
+}
+
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScaleRootNote {
+    C = 0,
+    CSharp = 1,
+    D = 2,
+    DSharp = 3,
+    E = 4,
+    F = 5,
+    FSharp = 6,
+    G = 7,
+    GSharp = 8,
+    A = 9,
+    ASharp = 10,
+    B = 11,
+}
+
+impl TryFrom<u32> for ScaleRootNote {
+    type Error = ();
+
+    fn try_from(value: u32) -> Result<Self, Self::Error> {
+        if value > 11 {
+            return Err(());
+        }
+        // Safety: We checked above that the given value is in range
+        Ok(unsafe { core::mem::transmute(value as u8) })
+    }
+}
+
+impl core::fmt::Display for ScaleRootNote {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            ScaleRootNote::C => "C",
+            ScaleRootNote::CSharp => "C♯",
+            ScaleRootNote::D => "D",
+            ScaleRootNote::DSharp => "D♯",
+            ScaleRootNote::E => "E",
+            ScaleRootNote::F => "F",
+            ScaleRootNote::FSharp => "F♯",
+            ScaleRootNote::G => "G",
+            ScaleRootNote::GSharp => "G♯",
+            ScaleRootNote::A => "A",
+            ScaleRootNote::ASharp => "A♯",
+            ScaleRootNote::B => "B",
+        })
     }
 }
