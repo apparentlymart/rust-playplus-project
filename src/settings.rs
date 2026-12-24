@@ -11,12 +11,20 @@ protobuf_struct! {
         #[16] tempo: f32,
         #[18] master_volume_db: i32,
         #[20] scale_filter: bool,
-        #[24] midi_cc_mappings: Repeated<MidiCcMapping>
-        // TODO: #[26] reverb_params: Repeated<i32>,
-        // TODO: #[27] delay_params: Repeated<i32>,
-        // TODO: #[26] something_params: Repeated<i32>,
-        // TODO: #[29] limiter_params: Repeated<i32>,
-        // TODO: #[24] synth_slots: Repeated<SynthSlot>,
+        #[24] midi_cc_mappings: Repeated<MidiCcMapping>,
+        // TODO: Repeated<T> doesn't currently support types whose encoding
+        // is "packed", meaning that it appears as just a single "Len" field
+        // with all of the encoded values concatenated together in it. Not
+        // sure yet how best to handle that since it requires handling "Len"
+        // differently depending on whether T is a type eligible for packing
+        // or not, and we're already relying on its handling of ineligible
+        // tupes for midi_cc_mappings and synth_slots. Maybe it's best to
+        // just add a separate RepeatedMaybePacked type for that?
+        //#[26] reverb_params: Repeated<i32>,
+        //#[27] delay_params: Repeated<i32>,
+        //#[26] something_params: Repeated<i32>,
+        //#[29] limiter_params: Repeated<i32>,
+        #[31] synth_slots: Repeated<SynthSlot>
     }
     impl {
         pub fn open_file(path: impl AsRef<std::path::Path>) -> Result<Self, std::io::Error> {
@@ -87,5 +95,36 @@ impl UpdateFromProtobuf for MidiCcMappingBytes {
             .try_into()
             .map_err(|_| std::io::Error::other("unexpected CC mapping length"))?;
         Ok(())
+    }
+}
+
+protobuf_struct! {
+    pub struct SynthSlot {
+        #[1] gain_db: f32,
+        #[2] polyphony: u8,
+        #[3] engine_id: i32,
+        #[4] panning: f32,
+        #[5] preset_name: String
+    }
+    impl {
+        pub fn preset_name(&self) -> &str {
+            &self.preset_name
+        }
+
+        pub fn engine_id_raw(&self) -> i32 {
+            self.engine_id
+        }
+
+        pub fn polyphony(&self) -> u8 {
+            self.polyphony
+        }
+
+        pub fn gain_db(&self) -> f32 {
+            self.gain_db
+        }
+
+        pub fn panning(&self) -> f32 {
+            self.panning
+        }
     }
 }
