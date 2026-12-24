@@ -6,10 +6,10 @@
 //! <div class="warning">
 //! <strong>This is not an official Polyend project:</strong>
 //! This is a third-party parser created through reverse-engineering the files
-//! created by a Polyend Play+ owned by the author. It's likely that some or all
-//! of this implementation is incorrect compared to the primary implementation
-//! in the firmware of these devices. This documentation uses the "Polyend"
-//! trademark and product names only for descriptive purposes.
+//! created by a Polyend Play+ owned by the library's author. It's likely that
+//! some or all of this implementation is incorrect compared to the primary
+//! implementation in the firmware of these devices. This documentation uses the
+//! "Polyend" trademark and product names only for descriptive purposes.
 //! </div>
 //!
 //! This library focuses on exposing the raw data model encoded in the project

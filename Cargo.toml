@@ -1,6 +1,9 @@
 [package]
+description = "Parser for the project files of Polyend Play and Polyend Play+ 'grooveboxes'"
 edition = "2024"
+license = "MIT"
 name = "playplus-project"
+repository = "https://github.com/apparentlymart/rust-playplus-project"
 version = "0.1.0"
 
 [dependencies]
