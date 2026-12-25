@@ -127,10 +127,51 @@ protobuf_struct! {
         /// byte array where each element represents one of the control
         /// selections.
         ///
-        /// (TODO: Which element of this corresponds to each of the parameters
-        /// in a MIDI step?)
+        /// The other methods of this type whose names end in `_cc` each return
+        /// one of the elements of this slice, reflecting the mapping for the
+        /// corresponding parameter in a step in a MIDI track.
         pub fn mapped_controls(&self) -> &[u8; 8] {
             &self.bytes.0
+        }
+
+        /// Returns the control number associated with the "Filter Cutoff" knob.
+        pub fn filter_cutoff_cc(&self) -> u8 {
+            self.bytes.0[0]
+        }
+
+        /// Returns the control number associated with the "Filter Resonance" knob.
+        pub fn filter_resonance_cc(&self) -> u8 {
+            self.bytes.0[1]
+        }
+
+        /// Returns the control number associated with the "Sample Attack" knob.
+        pub fn sample_attack_cc(&self) -> u8 {
+            self.bytes.0[2]
+        }
+
+        /// Returns the control number associated with the "Sample Decay" knob.
+        pub fn sample_decay_cc(&self) -> u8 {
+            self.bytes.0[3]
+        }
+
+        /// Returns the control number associated with the "Reverb Send" knob.
+        pub fn reverb_send_cc(&self) -> u8 {
+            self.bytes.0[4]
+        }
+
+        /// Returns the control number associated with the "Delay Send" knob.
+        pub fn delay_send_cc(&self) -> u8 {
+            self.bytes.0[5]
+        }
+
+        /// Returns the control number associated with the "Overdrive" knob.
+        pub fn overdrive_cc(&self) -> u8 {
+            self.bytes.0[6]
+        }
+
+        /// Returns the control number associated with the "Bit Depth" knob.
+        pub fn bit_depth_cc(&self) -> u8 {
+            self.bytes.0[7]
         }
     }
 }

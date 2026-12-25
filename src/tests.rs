@@ -48,6 +48,28 @@ fn test_pattern_basic() {
 }
 
 #[test]
+fn test_vp_cc_mappings() {
+    use crate::settings::Settings;
+    let settings =
+        Settings::from_bytes(include_bytes!("testdata/various-params/settings")).unwrap();
+    let cc_maps = settings.midi_cc_mappings();
+    let cc_map = &cc_maps[0];
+    // The Jack Channel 1 CC mapping in the "various-params" project has
+    // these intentionally mapped in this order (the order the corresponding
+    // parameters appear in the elements of a MIDI step) to help verify that
+    // the indices in these functions are correct, since the mappings are
+    // unfortunately stored in a different order in the settings.
+    assert_eq!(cc_map.filter_cutoff_cc(), 1, "filter_cutoff_cc");
+    assert_eq!(cc_map.filter_resonance_cc(), 2, "filter_resonance_cc");
+    assert_eq!(cc_map.bit_depth_cc(), 3, "bit_depth_cc");
+    assert_eq!(cc_map.overdrive_cc(), 4, "overdrive_cc");
+    assert_eq!(cc_map.delay_send_cc(), 5, "delay_send_cc");
+    assert_eq!(cc_map.reverb_send_cc(), 6, "reverb_send_cc");
+    assert_eq!(cc_map.sample_attack_cc(), 7, "sample_attack_cc");
+    assert_eq!(cc_map.sample_decay_cc(), 8, "sample_decay_cc");
+}
+
+#[test]
 fn test_vp_notes() {
     use crate::patterns::{Pattern, Track};
     let pattern =
