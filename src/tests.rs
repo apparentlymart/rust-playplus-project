@@ -200,3 +200,66 @@ fn test_vp_micro_move() {
     let want: &[i16] = &[-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7];
     assert_eq!(got, want);
 }
+
+#[test]
+fn test_vp_repeat_mode_sample() {
+    use crate::patterns::{MidiChannel, Pattern, RepeatType};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[6]; // "various-patterns" has a selection of repeat type values encoded in the steps of this track
+    let got: Vec<RepeatType> = track
+        .steps()
+        .iter()
+        .map(|s| s.midi_params().repeat_type().unwrap())
+        .collect();
+    let want: &[RepeatType] = &[
+        RepeatType::Off,
+        RepeatType::Straight,
+        RepeatType::Fade,
+        RepeatType::Raise,
+        RepeatType::Pong,
+        RepeatType::ArpDown,
+        RepeatType::ArpUp,
+        RepeatType::Tank,
+        RepeatType::Alien,
+        RepeatType::Echo,
+        RepeatType::YourCrush,
+        RepeatType::Glitter,
+        RepeatType::Effectron,
+        RepeatType::ToAndFrom,
+        RepeatType::RoundTrip,
+        RepeatType::Octaves,
+        RepeatType::GameOver,
+        RepeatType::DownAndUp,
+    ];
+    assert_eq!(got, want);
+}
+
+#[test]
+fn test_vp_repeat_mode_midi() {
+    use crate::patterns::{MidiChannel, Pattern, RepeatType};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[14]; // "various-patterns" has a selection of repeat type values encoded in the steps of this track
+    let got: Vec<RepeatType> = track
+        .steps()
+        .iter()
+        .filter_map(|s| s.midi_params().repeat_type())
+        .collect();
+    // TODO: Are these actually the correct interpretations in MIDI mode? MIDI has a more
+    // limited selection of repeat types, and it seems like it might be an entirely
+    // separate enum rather than just a subset of the same one.
+    let want: &[RepeatType] = &[
+        RepeatType::Off,
+        RepeatType::Straight,
+        RepeatType::Fade,
+        RepeatType::Raise,
+        RepeatType::Pong,
+        RepeatType::ArpDown,
+        RepeatType::ArpUp,
+        RepeatType::Tank,
+    ];
+    assert_eq!(got, want);
+}

@@ -541,6 +541,10 @@ step_params_struct! {
         /// this step, or a synth patch to select.
         #[15] program: u8,
         /// Selects the type of repeat ratcheting to use for this step.
+        ///
+        /// TODO: Are these actually the correct interpretations in MIDI mode? MIDI has a more
+        /// limited selection of repeat types, and it seems like it might be an entirely
+        /// separate enum rather than just a subset of the same one.
         #[16] repeat_type: RepeatType,
         /// Selects the step repetition density for the "repeat" feature.
         #[17] repeat_grid: RepeatGrid,
