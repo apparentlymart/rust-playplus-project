@@ -123,6 +123,24 @@ fn test_vp_sample_volume() {
 }
 
 #[test]
+fn test_vp_midi_velocity() {
+    use crate::patterns::{Pattern, SampleVolume};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[10]; // "various-patterns" has a selection of velocity values encoded in the steps of this track
+    let got: Vec<u8> = track
+        .steps()
+        .iter()
+        .map(|s| s.midi_params().velocity().unwrap())
+        .collect();
+    let want: &[u8] = &[
+        0, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 127,
+    ];
+    assert_eq!(got, want);
+}
+
+#[test]
 fn test_vp_notes() {
     use crate::patterns::{Pattern, Track};
     let pattern =
