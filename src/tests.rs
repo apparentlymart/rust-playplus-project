@@ -263,3 +263,63 @@ fn test_vp_repeat_mode_midi() {
     ];
     assert_eq!(got, want);
 }
+
+#[test]
+fn test_vp_chance_type() {
+    use crate::patterns::{ChanceType, MidiChannel, Pattern};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[7]; // "various-patterns" has a selection of chance type values encoded in the steps of this track
+    let got: Vec<ChanceType> = track
+        .steps()
+        .iter()
+        .map(|s| s.midi_params().chance_type().unwrap().as_chance_type())
+        .collect();
+    let want: &[ChanceType] = &[
+        ChanceType::Always,
+        ChanceType::Percent(90),
+        ChanceType::Percent(80),
+        ChanceType::Percent(70),
+        ChanceType::Percent(60),
+        ChanceType::Percent(50),
+        ChanceType::Percent(40),
+        ChanceType::Percent(30),
+        ChanceType::Percent(20),
+        ChanceType::Percent(10),
+        ChanceType::GroupWithLast,
+        ChanceType::PlaySkip { play: 1, skip: 1 },
+        ChanceType::PlaySkip { play: 1, skip: 2 },
+        ChanceType::PlaySkip { play: 1, skip: 3 },
+        ChanceType::PlaySkip { play: 1, skip: 4 },
+        ChanceType::PlaySkip { play: 2, skip: 1 },
+        ChanceType::PlaySkip { play: 2, skip: 2 },
+        ChanceType::PlaySkip { play: 2, skip: 3 },
+        ChanceType::PlaySkip { play: 2, skip: 4 },
+        ChanceType::PlaySkip { play: 3, skip: 1 },
+        ChanceType::PlaySkip { play: 3, skip: 2 },
+        ChanceType::PlaySkip { play: 3, skip: 3 },
+        ChanceType::PlaySkip { play: 3, skip: 4 },
+        ChanceType::PlaySkip { play: 4, skip: 1 },
+        ChanceType::PlaySkip { play: 4, skip: 2 },
+        ChanceType::PlaySkip { play: 4, skip: 3 },
+        ChanceType::PlaySkip { play: 4, skip: 4 },
+        ChanceType::SkipPlay { skip: 1, play: 1 },
+        ChanceType::SkipPlay { skip: 1, play: 2 },
+        ChanceType::SkipPlay { skip: 1, play: 3 },
+        ChanceType::SkipPlay { skip: 1, play: 4 },
+        ChanceType::SkipPlay { skip: 2, play: 1 },
+        ChanceType::SkipPlay { skip: 2, play: 2 },
+        ChanceType::SkipPlay { skip: 2, play: 3 },
+        ChanceType::SkipPlay { skip: 2, play: 4 },
+        ChanceType::SkipPlay { skip: 3, play: 1 },
+        ChanceType::SkipPlay { skip: 3, play: 2 },
+        ChanceType::SkipPlay { skip: 3, play: 3 },
+        ChanceType::SkipPlay { skip: 3, play: 4 },
+        ChanceType::SkipPlay { skip: 4, play: 1 },
+        ChanceType::SkipPlay { skip: 4, play: 2 },
+        ChanceType::SkipPlay { skip: 4, play: 3 },
+        ChanceType::SkipPlay { skip: 4, play: 4 },
+    ];
+    assert_eq!(got, want);
+}
