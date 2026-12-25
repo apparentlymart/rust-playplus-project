@@ -252,13 +252,13 @@ protobuf_struct! {
         /// Returns the parameters of this step interpreted as it would be in
         /// an audio (sample) track, i.e. track indicies 0-7.
         pub fn sample_params(&self) -> SampleStepParams<'_> {
-            SampleStepParams { params: &self.params }
+            SampleStepParams { params: &self.params, mask: self.params_mask }
         }
 
         /// Returns the parameters of this step interpreted as it would be in
         /// a MIDI/synth track, i.e. track indicies 8-15.
         pub fn midi_params(&self) -> MidiStepParams<'_> {
-            MidiStepParams { params: &self.params }
+            MidiStepParams { params: &self.params, mask: self.params_mask }
         }
     }
 }
@@ -377,12 +377,17 @@ macro_rules! step_params_struct {
         #[derive(Debug, Clone)]
         $vis struct $name<'a> {
             params: &'a StepParams,
+            mask: u32,
         }
         impl<'a> $name<'a> {
             $(
                 $(#[doc = $fdoc])*
-                pub fn $fname(&self) -> $fty {
-                    <$fty as FromRawStepParam>::from_raw_step_param(self.params.0[$fnum])
+                pub fn $fname(&self) -> Option<$fty> {
+                    let mask = 1_u32 << $fnum;
+                    if (self.mask & mask) == 0 {
+                        return None;
+                    }
+                    Some(<$fty as FromRawStepParam>::from_raw_step_param(self.params.0[$fnum]))
                 }
             )*
         }

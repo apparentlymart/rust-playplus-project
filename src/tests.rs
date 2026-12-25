@@ -69,23 +69,24 @@ fn test_vp_notes() {
         assert!(midi_step.active(), "MIDI step {idx} is not active");
         assert_eq!(
             sample_step.sample_params().note(),
-            want,
+            Some(want),
             "wrong note value for sample step"
         );
         assert_eq!(
             midi_step.midi_params().note(),
-            want,
+            Some(want),
             "wrong note value for MIDI step"
         );
     }
     let no_note_step = &midi_steps[15];
     assert!(no_note_step.active(), "MIDI 'no note' step is not active");
-    // TODO: This should actually be detected as the parameter not being
-    // set at all, but we don't have the concept of an unset parameter
-    // implemented yet.
+    // The Play/Play+ seem to encode "No Note" as zero, even though that is
+    // a valid MIDI note in principle. But it seems like 12 is the lowest
+    // MIDI note it actually supports for playback, so values 0-11 are
+    // essentially sentinel values.
     assert_eq!(
         no_note_step.midi_params().note(),
-        0,
+        Some(0),
         "wrong note value for MIDI 'no note' step"
     );
 }
