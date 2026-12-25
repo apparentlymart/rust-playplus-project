@@ -237,6 +237,39 @@ fn test_vp_midi_channel() {
 }
 
 #[test]
+fn test_vp_bit_depth() {
+    use crate::patterns::{Pattern, SampleVolume};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[1]; // "various-patterns" has a selection of bit depth values encoded in the steps of this track
+    let got: Vec<Option<u8>> = track
+        .steps()
+        .iter()
+        .map(|s| s.sample_params().bit_depth())
+        .collect();
+    let want: &[Option<u8>] = &[
+        Some(16),
+        Some(15),
+        Some(14),
+        Some(13),
+        Some(12),
+        Some(11),
+        Some(10),
+        Some(9),
+        Some(8),
+        Some(7),
+        Some(6),
+        Some(5),
+        Some(4),
+        None,
+        None,
+        None,
+    ];
+    assert_eq!(got, want);
+}
+
+#[test]
 fn test_vp_micro_move() {
     use crate::patterns::{MidiChannel, Pattern};
     let pattern =
