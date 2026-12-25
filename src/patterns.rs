@@ -479,10 +479,9 @@ step_params_struct! {
         /// Selects the action that should occur when the configured chance mode
         /// is active for the step.
         #[19] chance_action: ChanceAction,
-        /// TODO: This may not actually be the correct interpretation of this field.
-        #[20] main_move: i16, // TODO: Confirm if these last two are actually correct
-        /// TODO: This may not actually be the correct interpretation of this field.
-        #[21] micro_move: i16
+        /// Selects the "micro move" time for this step.
+        #[20] micro_move: i16
+        //#[21] tbd: i16 // TODO: What does this field represent? Most examples I've seen contain the value 109.
     }
 }
 
@@ -552,10 +551,9 @@ step_params_struct! {
         /// Selects the action that should occur when the configured chance mode
         /// is active for the step.
         #[19] chance_action: ChanceAction,
-        /// TODO: This may not actually be the correct interpretation of this field.
-        #[20] main_move: i16, // TODO: Confirm if these last two are actually correct
-        /// TODO: This may not actually be the correct interpretation of this field.
-        #[21] micro_move: i16
+        /// Selects the "micro move" time for this step, in twelfths of a half step from -11 to +11.
+        #[20] micro_move: i16
+        //#[21] tbd: i16 // TODO: What does this field represent? Most examples I've seen contain the value 109.
     }
 }
 

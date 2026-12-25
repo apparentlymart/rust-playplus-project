@@ -184,3 +184,19 @@ fn test_vp_midi_channel() {
     ];
     assert_eq!(got, want);
 }
+
+#[test]
+fn test_vp_micro_move() {
+    use crate::patterns::{MidiChannel, Pattern};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[4]; // "various-patterns" has a selection of "micro move" values encoded in the steps of this track
+    let got: Vec<i16> = track
+        .steps()
+        .iter()
+        .map(|s| s.midi_params().micro_move().unwrap())
+        .collect();
+    let want: &[i16] = &[-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7];
+    assert_eq!(got, want);
+}

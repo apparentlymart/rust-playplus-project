@@ -9,7 +9,7 @@ Audio tracks:
 Row 1: Notes from C4 to C5 in 1-semitone steps
 Row 2: Bit depths from 16 bits down to 4 bits
 Row 3: Volume from -8 db to +7db
-Row 4: "Move" from -8 to +7
+Row 4: This was encoded as "Move" from -8 to +7, but meaingless because Move directly modifies the data rather than acting as a param
 Row 5: Micromove from -8 to +7
 Row 6: Filter cutoff from low pass 7 to high pass 6, with low pass 100 and high pass 100 in the first and last steps
 Row 7: Repeat types, in knob selection order
