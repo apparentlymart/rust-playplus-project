@@ -413,12 +413,7 @@ step_params_struct! {
     /// (sample) track, i.e. track indices 0 through 7.
     pub struct SampleStepParams {
         /// The sample volume adjustment.
-        ///
-        /// The encoding of this field is not clear to the author yet, and so
-        /// this is just returning the raw value. This is likely to change in
-        /// a later release to instead be an f32 representing the relative
-        /// adjustment in decibels, where zero is neutral.
-        #[0] volume: u16,
+        #[0] volume: SampleVolume,
         /// The position of the sample in the stereo field.
         ///
         /// Zero is center, -100 is full left, and +100 is full right.
@@ -959,5 +954,67 @@ impl From<u32> for TrackPlayMode {
         }
         // Safety: We checked for valid range above
         unsafe { core::mem::transmute(value as u8) }
+    }
+}
+
+/// Represents the volume for a sample step directly as the Play/Play+
+/// file format represents it.
+///
+/// Specifically, it's stored as an integer where each whole decibel
+/// increments by 200 and 7600 represents 0 dB. Only whole decibels are
+/// selectable using the volume knob, but this representation can
+/// actually preserve differences as small as 0.005 dB.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SampleVolume(u16);
+
+impl SampleVolume {
+    /// Wrap the given raw value in a [`SampleVolume`], directly.
+    pub fn from_raw(raw: u16) -> Self {
+        Self(raw)
+    }
+
+    /// Convert the given number of relative decibels into a [`SampleVolume`],
+    /// if possible.
+    ///
+    /// Positive infinity and NaN, and values outside of the representable
+    /// range, return `None`. Other values are rounded to the nearest
+    /// 0.005 dB increment as part of the conversion.
+    pub fn from_decibels(db: f32) -> Option<Self> {
+        if db.is_infinite() {
+            if db.is_sign_negative() {
+                return Some(Self(0));
+            } else {
+                return None;
+            }
+        }
+        if db.is_nan() {
+            return None;
+        }
+        let tmp = ((db * 200.0) + 7600.0).round_ties_even();
+        if tmp <= u16::MAX as f32 {
+            Some(Self(tmp as u16))
+        } else {
+            None
+        }
+    }
+
+    /// Unwrap the raw representation as a `u16`.
+    pub fn as_raw(self) -> u16 {
+        self.0
+    }
+
+    /// Convert the volume to a relative decibel value, or to negative infinity.
+    pub fn as_decibels(self) -> f32 {
+        if self.0 == 0 {
+            return f32::NEG_INFINITY;
+        }
+        let tmp = self.0 as i32 - 7600;
+        (tmp as f32) / 200.0
+    }
+}
+
+impl FromRawStepParam for SampleVolume {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
+        Some(Self(raw))
     }
 }

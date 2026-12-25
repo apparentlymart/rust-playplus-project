@@ -90,6 +90,39 @@ fn test_vp_track_tempo() {
 }
 
 #[test]
+fn test_vp_sample_volume() {
+    use crate::patterns::{Pattern, SampleVolume};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[2]; // "various-patterns" has a selection of volume values encoded in the steps of this track
+    let got: Vec<SampleVolume> = track
+        .steps()
+        .iter()
+        .map(|s| s.sample_params().volume().unwrap())
+        .collect();
+    let want: &[SampleVolume] = &[
+        SampleVolume::from_decibels(-8.0).unwrap(),
+        SampleVolume::from_decibels(-7.0).unwrap(),
+        SampleVolume::from_decibels(-6.0).unwrap(),
+        SampleVolume::from_decibels(-5.0).unwrap(),
+        SampleVolume::from_decibels(-4.0).unwrap(),
+        SampleVolume::from_decibels(-3.0).unwrap(),
+        SampleVolume::from_decibels(-2.0).unwrap(),
+        SampleVolume::from_decibels(-1.0).unwrap(),
+        SampleVolume::from_decibels(-0.0).unwrap(),
+        SampleVolume::from_decibels(1.0).unwrap(),
+        SampleVolume::from_decibels(2.0).unwrap(),
+        SampleVolume::from_decibels(3.0).unwrap(),
+        SampleVolume::from_decibels(4.0).unwrap(),
+        SampleVolume::from_decibels(5.0).unwrap(),
+        SampleVolume::from_decibels(6.0).unwrap(),
+        SampleVolume::from_decibels(7.0).unwrap(),
+    ];
+    assert_eq!(got, want);
+}
+
+#[test]
 fn test_vp_notes() {
     use crate::patterns::{Pattern, Track};
     let pattern =
