@@ -372,7 +372,9 @@ impl UpdateFromProtobuf for StepParams {
 }
 
 trait FromRawStepParam {
-    fn from_raw_step_param(raw: u16) -> Self;
+    fn from_raw_step_param(raw: u16) -> Option<Self>
+    where
+        Self: Sized;
 }
 
 macro_rules! step_params_struct {
@@ -399,7 +401,7 @@ macro_rules! step_params_struct {
                     if (self.mask & mask) == 0 {
                         return None;
                     }
-                    Some(<$fty as FromRawStepParam>::from_raw_step_param(self.params.0[$fnum]))
+                    <$fty as FromRawStepParam>::from_raw_step_param(self.params.0[$fnum])
                 }
             )*
         }
@@ -520,9 +522,9 @@ step_params_struct! {
         /// Selects the MIDI channel to use for the MIDI messages caused by this
         /// step.
         ///
-        /// (TODO: Does this also somehow encode whether the note is sent on
-        /// the MIDI Jack, USB MIDI, or to one of the synth slots?)
-        #[9] channel: u8,
+        /// This also represents which "device" the note is played out on: the
+        /// main MIDI Jack, the USB MIDI interface, or a synth slot.
+        #[9] channel: MidiChannel,
         /// Selects a chord type to play, which means that the step can
         /// potentially generate multiple "note on" and "note off" events
         /// at once to play all of the notes of a chord defined by the chord
@@ -558,20 +560,20 @@ step_params_struct! {
 }
 
 impl FromRawStepParam for u16 {
-    fn from_raw_step_param(raw: u16) -> Self {
-        raw
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
+        Some(raw)
     }
 }
 
 impl FromRawStepParam for i16 {
-    fn from_raw_step_param(raw: u16) -> Self {
-        raw as i16
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
+        Some(raw as i16)
     }
 }
 
 impl FromRawStepParam for u8 {
-    fn from_raw_step_param(raw: u16) -> Self {
-        raw as u8
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
+        Some(raw as u8)
     }
 }
 
@@ -580,6 +582,7 @@ impl FromRawStepParam for u8 {
 /// Refer to the Play/Play+ manuals (or experiment on your device) to learn
 /// what each of these repeat types does.
 #[repr(u8)]
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum RepeatType {
     Off = 0,
@@ -603,12 +606,12 @@ pub enum RepeatType {
 }
 
 impl FromRawStepParam for RepeatType {
-    fn from_raw_step_param(raw: u16) -> Self {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
         if raw > 17 {
-            return RepeatType::Off;
+            return None;
         }
         // Safety: We checked for valid range above
-        unsafe { core::mem::transmute(raw as u8) }
+        Some(unsafe { core::mem::transmute(raw as u8) })
     }
 }
 
@@ -617,6 +620,7 @@ impl FromRawStepParam for RepeatType {
 /// This is used along with [`RepeatType`] to define the repeat behavior,
 /// and is irrelevant for [`RepeatType::Off`].
 #[repr(u8)]
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum RepeatGrid {
     TwoHitOneStep = 0,
@@ -638,12 +642,12 @@ pub enum RepeatGrid {
 }
 
 impl FromRawStepParam for RepeatGrid {
-    fn from_raw_step_param(raw: u16) -> Self {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
         if raw > 15 {
-            return RepeatGrid::TwoHitOneStep;
+            return None;
         }
         // Safety: We checked for valid range above
-        unsafe { core::mem::transmute(raw as u8) }
+        Some(unsafe { core::mem::transmute(raw as u8) })
     }
 }
 
@@ -653,6 +657,7 @@ impl FromRawStepParam for RepeatGrid {
 /// [`ChanceType`] provides a possibly-more-helpful representation of chance
 /// type which you can convert to using [`ChanceTypeSelection::as_chance_type`].
 #[repr(u8)]
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum ChanceTypeSelection {
     Always = 0,
@@ -752,12 +757,12 @@ impl ChanceTypeSelection {
 }
 
 impl FromRawStepParam for ChanceTypeSelection {
-    fn from_raw_step_param(raw: u16) -> Self {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
         if raw > 42 {
-            return ChanceTypeSelection::Always;
+            return None;
         }
         // Safety: We checked for valid range above
-        unsafe { core::mem::transmute(raw as u8) }
+        Some(unsafe { core::mem::transmute(raw as u8) })
     }
 }
 
@@ -811,12 +816,12 @@ pub enum ChanceAction {
 }
 
 impl FromRawStepParam for ChanceAction {
-    fn from_raw_step_param(raw: u16) -> Self {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
         if raw > 9 {
-            return ChanceAction::PlayStep;
+            return None;
         }
         // Safety: We checked for valid range above
-        unsafe { core::mem::transmute(raw as u8) }
+        Some(unsafe { core::mem::transmute(raw as u8) })
     }
 }
 
@@ -826,6 +831,7 @@ impl FromRawStepParam for ChanceAction {
 /// causes multiple "note on" events at once for all notes in the chord defined
 /// by the step's note and the selected chord type.
 #[repr(u8)]
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum MidiChordType {
     None = 0,
@@ -852,12 +858,49 @@ pub enum MidiChordType {
 }
 
 impl FromRawStepParam for MidiChordType {
-    fn from_raw_step_param(raw: u16) -> Self {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
         if raw > 20 {
-            return MidiChordType::None;
+            return None;
         }
         // Safety: We checked for valid range above
-        unsafe { core::mem::transmute(raw as u8) }
+        Some(unsafe { core::mem::transmute(raw as u8) })
+    }
+}
+
+#[non_exhaustive]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum MidiChannel {
+    /// A MIDI channel on the TRS MIDI Jack.
+    Jack(u8),
+    /// A MIDI channel on the USB MIDI interface.
+    Usb(u8),
+    /// One of the integrated synth slots.
+    ///
+    /// This is zero-indexed, so slot numbers 0-2 correspond to
+    /// what the Play+ menus refer to as synths 1-3.
+    Synth(u8),
+}
+
+impl FromRawStepParam for MidiChannel {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
+        let channel_num = (raw & 0xf) as u8;
+        let type_num = (raw >> 4) & 0x3;
+        match type_num {
+            0 => Some(Self::Jack(channel_num)),
+            1 => Some(Self::Usb(channel_num)),
+            2 => {
+                if channel_num < 4 {
+                    Some(Self::Synth(channel_num))
+                } else {
+                    // A future model could use these remaining unused values
+                    // for anything, so we'll mask them out for now to avoid
+                    // causing confusion if this is used with a version that
+                    // didn't eist when it was written.
+                    None
+                }
+            }
+            _ => None,
+        }
     }
 }
 
@@ -867,6 +910,7 @@ impl FromRawStepParam for MidiChordType {
 /// exactly what each of these play modes does. During playback you can observe
 /// the order by watching the steps being highlighted on the grid.
 #[repr(u8)]
+#[non_exhaustive]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum TrackPlayMode {
     Forward = 0,

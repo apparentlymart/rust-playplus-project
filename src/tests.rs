@@ -132,3 +132,55 @@ fn test_vp_notes() {
         "wrong note value for MIDI 'no note' step"
     );
 }
+
+#[test]
+fn test_vp_midi_channel() {
+    use crate::patterns::{MidiChannel, Pattern};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[12]; // "various-patterns" has all of the "Channel"/"Device" values encoded in the steps of this track
+    let got: Vec<MidiChannel> = track
+        .steps()
+        .iter()
+        .map(|s| s.midi_params().channel().unwrap())
+        .collect();
+    let want: &[MidiChannel] = &[
+        MidiChannel::Jack(0),
+        MidiChannel::Jack(1),
+        MidiChannel::Jack(2),
+        MidiChannel::Jack(3),
+        MidiChannel::Jack(4),
+        MidiChannel::Jack(5),
+        MidiChannel::Jack(6),
+        MidiChannel::Jack(7),
+        MidiChannel::Jack(8),
+        MidiChannel::Jack(9),
+        MidiChannel::Jack(10),
+        MidiChannel::Jack(11),
+        MidiChannel::Jack(12),
+        MidiChannel::Jack(13),
+        MidiChannel::Jack(14),
+        MidiChannel::Jack(15),
+        MidiChannel::Usb(0),
+        MidiChannel::Usb(1),
+        MidiChannel::Usb(2),
+        MidiChannel::Usb(3),
+        MidiChannel::Usb(4),
+        MidiChannel::Usb(5),
+        MidiChannel::Usb(6),
+        MidiChannel::Usb(7),
+        MidiChannel::Usb(8),
+        MidiChannel::Usb(9),
+        MidiChannel::Usb(10),
+        MidiChannel::Usb(11),
+        MidiChannel::Usb(12),
+        MidiChannel::Usb(13),
+        MidiChannel::Usb(14),
+        MidiChannel::Usb(15),
+        MidiChannel::Synth(0),
+        MidiChannel::Synth(1),
+        MidiChannel::Synth(2),
+    ];
+    assert_eq!(got, want);
+}
