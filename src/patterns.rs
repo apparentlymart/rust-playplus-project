@@ -40,7 +40,8 @@
 //!
 //!     During playback, the steps are visited in an order decided by the
 //!     track's play mode ([`Track::play_mode`]) at a rate decided by the
-//!     track's tempo modifier (which this library does not currently represent).
+//!     track's play speed ([`Track::play_speed`]), which is a fraction of
+//!     the project's main tempo.
 //!
 //!     A step can either be active or inactive. Inactive steps cause no event
 //!     at all and so all of their settings are irrelevant.
@@ -117,6 +118,9 @@ protobuf_struct! {
     pub struct Track {
         #[1] steps: Repeated<Step>,
         #[2] length: u8,
+        //#[3] tbd: u32, // TODO: Seems to always be 4 in every file I've tested. What is this? Steps per beat, or bit 3 of a bitmask?
+        #[4] play_speed_numerator: u8,
+        #[5] play_speed_denominator: u8,
         #[6] variation_index: u8,
         #[7] swing: u8,
         #[8] play_mode: u32,
@@ -139,6 +143,14 @@ protobuf_struct! {
             let mut ret = Self::default();
             ret.update_from_protobuf(FieldValue::Len(bytes.as_ref()))?;
             Ok(ret)
+        }
+
+        /// Returns the playback speed for the track as the numerator and denominator
+        /// (respectively) of the selected fraction of the project-wide tempo.
+        ///
+        /// For example, if "2/3" is selected in "Track Speed", this returns `(2, 3)`.
+        pub fn play_speed(&self) -> (u8, u8) {
+            (self.play_speed_numerator, self.play_speed_denominator)
         }
 
         /// Returns all of the steps from the track that are within the current

@@ -70,6 +70,26 @@ fn test_vp_cc_mappings() {
 }
 
 #[test]
+fn test_vp_track_tempo() {
+    use crate::patterns::{Pattern, Track};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = &pattern.tracks()[0..8];
+    let got: Vec<(u8, u8)> = tracks.iter().map(|t| t.play_speed()).collect();
+    let want: &[(u8, u8)] = &[
+        (1, 1),
+        (2, 3),
+        (1, 2),
+        (1, 3),
+        (3, 2),
+        (2, 1),
+        (3, 1),
+        (4, 1),
+    ];
+    assert_eq!(got, want);
+}
+
+#[test]
 fn test_vp_notes() {
     use crate::patterns::{Pattern, Track};
     let pattern =
