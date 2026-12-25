@@ -114,6 +114,11 @@ protobuf_struct! {
         pub fn midi_cc_mappings(&self) -> &[MidiCcMapping] {
             self.midi_cc_mappings.as_ref()
         }
+
+        /// Returns the configurations for the synth slots used in this project.
+        pub fn synth_slots(&self) -> &[SynthSlot] {
+            self.synth_slots.as_ref()
+        }
     }
 }
 
@@ -225,8 +230,8 @@ protobuf_struct! {
             self.gain_db
         }
 
-        /// Returns the panning of this synth slot, from -100 at full left
-        /// to +100 at full right, with zero representing the center.
+        /// Returns the panning of this synth slot, from -100.0 at full left
+        /// to +100.0 at full right, with zero representing the center.
         pub fn panning(&self) -> f32 {
             self.panning
         }

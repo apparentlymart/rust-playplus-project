@@ -16,6 +16,29 @@ fn test_settings_basic() {
 }
 
 #[test]
+fn test_settings_synth_slots() {
+    use crate::settings::{Scale, ScaleRootNote, ScaleType, Settings};
+    let settings =
+        Settings::from_bytes(include_bytes!("testdata/various-params/settings")).unwrap();
+    let synths = settings.synth_slots();
+
+    assert_eq!(synths[0].engine_id_raw(), 2, "[0].engine_id_raw"); // VAP
+    assert_eq!(synths[0].polyphony(), 3, "[0].polyphony");
+    assert_eq!(synths[0].gain_db(), -9.0, "[0].gain_db");
+    assert_eq!(synths[0].panning(), 0.0, "[0].panning");
+
+    assert_eq!(synths[1].engine_id_raw(), 0, "[1].engine_id_raw"); // ACD
+    assert_eq!(synths[1].polyphony(), 1, "[1].polyphony");
+    assert_eq!(synths[1].gain_db(), 0.0, "[1].gain_db");
+    assert_eq!(synths[1].panning(), -100.0, "[1].panning");
+
+    assert_eq!(synths[2].engine_id_raw(), 3, "[2].engine_id_raw"); // WTFM
+    assert_eq!(synths[2].polyphony(), 0, "[2].polyphony");
+    assert_eq!(synths[2].gain_db(), 12.0, "[2].gain_db");
+    assert_eq!(synths[2].panning(), 100.0, "[2].panning");
+}
+
+#[test]
 fn test_samples_metadata_basic() {
     use crate::sample_metadata::{SampleMetadata, SamplesMetadata};
     let meta = SamplesMetadata::from_bytes(include_bytes!("testdata/samplesMetadata0")).unwrap();
