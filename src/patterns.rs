@@ -437,9 +437,7 @@ step_params_struct! {
         #[4] bit_depth: u8,
         /// Selects the overdrive percentage.
         #[5] overdrive: u16,
-        /// Selects the note to play.
-        ///
-        /// (TODO: Is this just a normal MIDI note value, or some other encoding?)
+        /// Selects the note to play, as a MIDI note where 60 represents C3.
         #[6] note: u8,
         /// Selects the amount of the signal to send to the main delay effect,
         /// as a percentage.
@@ -507,7 +505,11 @@ step_params_struct! {
         /// Selects the value for whichever CC is associated with the
         /// "Overdrive" knob on this channel (defaulting to CC#12).
         #[5] cc_overdrive: u8,
-        /// Selects the MIDI note to play.
+        /// Selects the note to play, as a MIDI note where 60 represents C3.
+        ///
+        /// 12 is the lowest selectable note that actually plays. Zero represents
+        /// the "No note" setting, for steps that only cause other effects such
+        /// as CC or program changes.
         #[6] note: u8,
         /// Selects the value for whichever CC is associated with the
         /// "Delay Send" knob on this channel (defaulting to CC#19).
