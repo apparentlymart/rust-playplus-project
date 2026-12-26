@@ -442,3 +442,57 @@ fn test_vp_chance_type() {
     ];
     assert_eq!(got, want);
 }
+
+#[test]
+fn test_synth_patch_acd() {
+    use crate::synths::SynthPatch;
+    let patch = SynthPatch::from_bytes(include_bytes!("testdata/acd/1.patch")).unwrap();
+    assert_eq!(patch.instrument_type_raw(), 1, "instrument_type_raw");
+    let param_values: Vec<Option<f32>> =
+        patch.param_values().iter().map(|v| v.as_float()).collect();
+    assert_eq!(
+        param_values,
+        &[
+            Some(0.99),
+            Some(0.02),
+            Some(0.03),
+            Some(0.03999996),
+            Some(0.54999995),
+            Some(0.0),
+            Some(0.089999914),
+            Some(0.06999993),
+            Some(0.06999993),
+            Some(400.00003),
+            Some(0.5),
+            Some(1.0),
+            Some(1.0),
+            Some(0.0),
+            Some(0.14),
+            Some(0.0),
+            Some(0.5),
+            Some(0.0),
+            Some(0.5),
+            Some(0.0),
+            Some(0.5),
+            Some(0.0),
+            Some(0.5),
+            Some(1.0),
+            Some(1.0),
+            Some(2.0),
+            Some(0.0),
+            Some(0.0),
+            Some(1.0)
+        ],
+        "param_values"
+    );
+    let macros = patch.macros();
+    let macro0 = &macros[0];
+    assert_eq!(macro0.name(), "Attack", "macros[0].name");
+    assert_eq!(macro0.is_bipolar(), true, "macros[0].is_bipolar");
+    let modifiers: Vec<(i32, f32)> = macro0
+        .modifiers()
+        .iter()
+        .map(|m| (m.param_id(), m.amount()))
+        .collect();
+    assert_eq!(modifiers, &[(19, 1.0), (15, 1.0)]);
+}

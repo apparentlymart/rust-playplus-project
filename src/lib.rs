@@ -47,6 +47,7 @@ pub(crate) mod proto;
 pub mod patterns;
 pub mod sample_metadata;
 pub mod settings;
+pub mod synths;
 
 /// An open project, represented by a directory containing various metadata
 /// files and samples.
@@ -146,7 +147,14 @@ impl Project {
         patterns::Track::from_bytes(buf)
     }
 
-    // TODO: Also read synth patch settings from `{idx}.patch` files.
+    /// Reads the patch stored for one of the synth patch slots.
+    pub fn read_synth_patch(&self, slot_idx: u8) -> Result<synths::SynthPatch, std::io::Error> {
+        let filename = format!("{slot_idx}.patch");
+        let mut f = self.dir.open_file(filename)?;
+        let mut buf = Vec::new();
+        f.read_to_end(&mut buf)?;
+        synths::SynthPatch::from_bytes(buf)
+    }
 }
 
 #[cfg(test)]

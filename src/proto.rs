@@ -6,6 +6,15 @@ pub(crate) trait UpdateFromProtobuf: Default {
     fn update_from_protobuf(&mut self, new_value: FieldValue<&[u8]>) -> Result<(), std::io::Error>;
 }
 
+impl<T: UpdateFromProtobuf> UpdateFromProtobuf for Option<T> {
+    fn update_from_protobuf(&mut self, new_value: FieldValue<&[u8]>) -> Result<(), std::io::Error> {
+        let mut new = T::default();
+        <T as UpdateFromProtobuf>::update_from_protobuf(&mut new, new_value)?;
+        *self = Some(new);
+        Ok(())
+    }
+}
+
 #[derive(Debug, Default, Clone)]
 pub(crate) struct Repeated<T> {
     items: Vec<T>,
