@@ -261,6 +261,27 @@ protobuf_struct! {
             self.active
         }
 
+        /// Returns the value for the note parameter on this step, if any.
+        pub fn note(&self) -> Option<u8> {
+            // The note representation is the same for both track types,
+            // so we'll just use the sample version of it here.
+            self.sample_params().note()
+        }
+
+        /// Returns the value for the micromove parameter on this step, if any.
+        pub fn micro_move(&self) -> Option<i16> {
+            // The micromove representation is the same for both track types,
+            // so we'll just use the sample version of it here.
+            self.sample_params().micro_move()
+        }
+
+        /// Returns the values for the chance parameters on this step, if any.
+        pub fn chance(&self) -> (Option<ChanceType>, Option<ChanceAction>) {
+            // The chance representation is the same for both track types,
+            // so we'll just use the sample version of it here.
+            (self.sample_params().chance_type().map(|a| a.as_chance_type()), self.sample_params().chance_action())
+        }
+
         /// Returns the parameters of this step interpreted as it would be in
         /// an audio (sample) track, i.e. track indicies 0-7.
         pub fn sample_params(&self) -> SampleStepParams<'_> {
