@@ -17,7 +17,7 @@ fn test_settings_basic() {
 
 #[test]
 fn test_settings_synth_slots() {
-    use crate::settings::{Scale, ScaleRootNote, ScaleType, Settings};
+    use crate::settings::Settings;
     let settings =
         Settings::from_bytes(include_bytes!("testdata/various-params/settings")).unwrap();
     let synths = settings.synth_slots();
@@ -40,7 +40,7 @@ fn test_settings_synth_slots() {
 
 #[test]
 fn test_samples_metadata_basic() {
-    use crate::sample_metadata::{SampleMetadata, SamplesMetadata};
+    use crate::sample_metadata::SamplesMetadata;
     let meta = SamplesMetadata::from_bytes(include_bytes!("testdata/samplesMetadata0")).unwrap();
     let samples = meta.samples();
     let folder_names = meta.folder_names();
@@ -76,7 +76,7 @@ fn test_samples_metadata_basic() {
 
 #[test]
 fn test_pattern_basic() {
-    use crate::patterns::{Pattern, Track};
+    use crate::patterns::Pattern;
     let pattern = Pattern::from_bytes(include_bytes!("testdata/pattern0")).unwrap();
     let tracks = pattern.tracks();
     assert_eq!(tracks.len(), 16, "pattern.tracks().len");
@@ -109,7 +109,7 @@ fn test_vp_cc_mappings() {
 
 #[test]
 fn test_vp_track_tempo() {
-    use crate::patterns::{Pattern, Track};
+    use crate::patterns::Pattern;
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = &pattern.tracks()[0..8];
@@ -162,7 +162,7 @@ fn test_vp_sample_volume() {
 
 #[test]
 fn test_vp_midi_velocity() {
-    use crate::patterns::{Pattern, SampleVolume};
+    use crate::patterns::Pattern;
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = pattern.tracks();
@@ -180,7 +180,7 @@ fn test_vp_midi_velocity() {
 
 #[test]
 fn test_vp_notes() {
-    use crate::patterns::{Pattern, Track};
+    use crate::patterns::Pattern;
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = pattern.tracks();
@@ -276,7 +276,7 @@ fn test_vp_midi_channel() {
 
 #[test]
 fn test_vp_bit_depth() {
-    use crate::patterns::{Pattern, SampleVolume};
+    use crate::patterns::Pattern;
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = pattern.tracks();
@@ -309,7 +309,7 @@ fn test_vp_bit_depth() {
 
 #[test]
 fn test_vp_micro_move() {
-    use crate::patterns::{MidiChannel, Pattern};
+    use crate::patterns::Pattern;
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = pattern.tracks();
@@ -325,70 +325,67 @@ fn test_vp_micro_move() {
 
 #[test]
 fn test_vp_repeat_mode_sample() {
-    use crate::patterns::{MidiChannel, Pattern, RepeatType};
+    use crate::patterns::{Pattern, SampleRepeatType};
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = pattern.tracks();
     let track = &tracks[6]; // "various-patterns" has a selection of repeat type values encoded in the steps of this track
-    let got: Vec<RepeatType> = track
+    let got: Vec<SampleRepeatType> = track
         .steps()
         .iter()
-        .map(|s| s.midi_params().repeat_type().unwrap())
+        .map(|s| s.sample_params().repeat_type().unwrap())
         .collect();
-    let want: &[RepeatType] = &[
-        RepeatType::Off,
-        RepeatType::Straight,
-        RepeatType::Fade,
-        RepeatType::Raise,
-        RepeatType::Pong,
-        RepeatType::ArpDown,
-        RepeatType::ArpUp,
-        RepeatType::Tank,
-        RepeatType::Alien,
-        RepeatType::Echo,
-        RepeatType::YourCrush,
-        RepeatType::Glitter,
-        RepeatType::Effectron,
-        RepeatType::ToAndFrom,
-        RepeatType::RoundTrip,
-        RepeatType::Octaves,
-        RepeatType::GameOver,
-        RepeatType::DownAndUp,
+    let want: &[SampleRepeatType] = &[
+        SampleRepeatType::Off,
+        SampleRepeatType::Straight,
+        SampleRepeatType::Fade,
+        SampleRepeatType::Raise,
+        SampleRepeatType::Pong,
+        SampleRepeatType::ArpDown,
+        SampleRepeatType::ArpUp,
+        SampleRepeatType::Tank,
+        SampleRepeatType::Alien,
+        SampleRepeatType::Echo,
+        SampleRepeatType::YourCrush,
+        SampleRepeatType::Glitter,
+        SampleRepeatType::Effectron,
+        SampleRepeatType::ToAndFrom,
+        SampleRepeatType::RoundTrip,
+        SampleRepeatType::Octaves,
+        SampleRepeatType::GameOver,
+        SampleRepeatType::DownAndUp,
     ];
     assert_eq!(got, want);
 }
 
 #[test]
 fn test_vp_repeat_mode_midi() {
-    use crate::patterns::{MidiChannel, Pattern, RepeatType};
+    use crate::patterns::{MidiRepeatType, Pattern};
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = pattern.tracks();
     let track = &tracks[14]; // "various-patterns" has a selection of repeat type values encoded in the steps of this track
-    let got: Vec<RepeatType> = track
+    let got: Vec<MidiRepeatType> = track
         .steps()
         .iter()
         .filter_map(|s| s.midi_params().repeat_type())
         .collect();
-    // TODO: Are these actually the correct interpretations in MIDI mode? MIDI has a more
-    // limited selection of repeat types, and it seems like it might be an entirely
-    // separate enum rather than just a subset of the same one.
-    let want: &[RepeatType] = &[
-        RepeatType::Off,
-        RepeatType::Straight,
-        RepeatType::Fade,
-        RepeatType::Raise,
-        RepeatType::Pong,
-        RepeatType::ArpDown,
-        RepeatType::ArpUp,
-        RepeatType::Tank,
+    let want: &[MidiRepeatType] = &[
+        MidiRepeatType::Off,
+        MidiRepeatType::Straight,
+        MidiRepeatType::Fade,
+        MidiRepeatType::Raise,
+        MidiRepeatType::Broken,
+        MidiRepeatType::Fixed,
+        MidiRepeatType::Tank,
+        MidiRepeatType::Alien,
     ];
     assert_eq!(got, want);
 }
 
 #[test]
 fn test_vp_chance_type() {
-    use crate::patterns::{ChanceType, MidiChannel, Pattern};
+    use crate::patterns::{ChanceType, Pattern};
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = pattern.tracks();

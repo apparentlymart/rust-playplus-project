@@ -464,7 +464,7 @@ step_params_struct! {
         /// editing the step.
         #[15] sample_folder_idx: u16,
         /// Selects the type of repeat ratcheting to use for this step.
-        #[16] repeat_type: RepeatType,
+        #[16] repeat_type: SampleRepeatType,
         /// Selects the step repetition density for the "repeat" feature.
         #[17] repeat_grid: RepeatGrid,
         /// Selects the "chance" mode used for this step. This allows various
@@ -536,11 +536,7 @@ step_params_struct! {
         /// this step, or a synth patch to select.
         #[15] program: u8,
         /// Selects the type of repeat ratcheting to use for this step.
-        ///
-        /// TODO: Are these actually the correct interpretations in MIDI mode? MIDI has a more
-        /// limited selection of repeat types, and it seems like it might be an entirely
-        /// separate enum rather than just a subset of the same one.
-        #[16] repeat_type: RepeatType,
+        #[16] repeat_type: MidiRepeatType,
         /// Selects the step repetition density for the "repeat" feature.
         #[17] repeat_grid: RepeatGrid,
         /// Selects the "chance" mode used for this step. This allows various
@@ -574,14 +570,15 @@ impl FromRawStepParam for u8 {
     }
 }
 
-/// The type of effect selected for the "repeat" feature on a [`Step`].
+/// The type of effect selected for the "repeat" feature on a [`Step`] from
+/// a sample (audio) track.
 ///
 /// Refer to the Play/Play+ manuals (or experiment on your device) to learn
 /// what each of these repeat types does.
 #[repr(u8)]
 #[non_exhaustive]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum RepeatType {
+pub enum SampleRepeatType {
     Off = 0,
     Straight = 1,
     Fade = 2,
@@ -602,13 +599,86 @@ pub enum RepeatType {
     DownAndUp = 17,
 }
 
-impl FromRawStepParam for RepeatType {
+impl FromRawStepParam for SampleRepeatType {
     fn from_raw_step_param(raw: u16) -> Option<Self> {
         if raw > 17 {
             return None;
         }
         // Safety: We checked for valid range above
         Some(unsafe { core::mem::transmute(raw as u8) })
+    }
+}
+
+impl TryFrom<SampleRepeatType> for MidiRepeatType {
+    type Error = ();
+
+    fn try_from(value: SampleRepeatType) -> Result<Self, Self::Error> {
+        Ok(match value {
+            SampleRepeatType::Off => MidiRepeatType::Off,
+            SampleRepeatType::Straight => MidiRepeatType::Straight,
+            SampleRepeatType::Fade => MidiRepeatType::Fade,
+            SampleRepeatType::Raise => MidiRepeatType::Raise,
+            SampleRepeatType::Pong => return Err(()),
+            SampleRepeatType::ArpDown => return Err(()),
+            SampleRepeatType::ArpUp => return Err(()),
+            SampleRepeatType::Tank => MidiRepeatType::Tank,
+            SampleRepeatType::Alien => MidiRepeatType::Alien,
+            SampleRepeatType::Echo => return Err(()),
+            SampleRepeatType::YourCrush => return Err(()),
+            SampleRepeatType::Glitter => return Err(()),
+            SampleRepeatType::Effectron => return Err(()),
+            SampleRepeatType::ToAndFrom => return Err(()),
+            SampleRepeatType::RoundTrip => return Err(()),
+            SampleRepeatType::Octaves => return Err(()),
+            SampleRepeatType::GameOver => return Err(()),
+            SampleRepeatType::DownAndUp => return Err(()),
+        })
+    }
+}
+
+/// The type of effect selected for the "repeat" feature on a [`Step`] from
+/// a MIDI/synth track.
+///
+/// Refer to the Play/Play+ manuals (or experiment on your device) to learn
+/// what each of these repeat types does.
+#[repr(u8)]
+#[non_exhaustive]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum MidiRepeatType {
+    Off = 0,
+    Straight = 1,
+    Fade = 2,
+    Raise = 3,
+    Broken = 4,
+    Fixed = 5,
+    Tank = 6,
+    Alien = 7,
+}
+
+impl FromRawStepParam for MidiRepeatType {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
+        if raw > 7 {
+            return None;
+        }
+        // Safety: We checked for valid range above
+        Some(unsafe { core::mem::transmute(raw as u8) })
+    }
+}
+
+impl TryFrom<MidiRepeatType> for SampleRepeatType {
+    type Error = ();
+
+    fn try_from(value: MidiRepeatType) -> Result<Self, Self::Error> {
+        Ok(match value {
+            MidiRepeatType::Off => SampleRepeatType::Off,
+            MidiRepeatType::Straight => SampleRepeatType::Straight,
+            MidiRepeatType::Fade => SampleRepeatType::Fade,
+            MidiRepeatType::Raise => SampleRepeatType::Raise,
+            MidiRepeatType::Broken => return Err(()),
+            MidiRepeatType::Fixed => return Err(()),
+            MidiRepeatType::Tank => SampleRepeatType::Tank,
+            MidiRepeatType::Alien => SampleRepeatType::Alien,
+        })
     }
 }
 
