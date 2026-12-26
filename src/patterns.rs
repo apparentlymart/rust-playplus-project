@@ -684,8 +684,8 @@ impl TryFrom<MidiRepeatType> for SampleRepeatType {
 
 /// The step repetition density for the "repeat" feature on a [`Step`].
 ///
-/// This is used along with [`RepeatType`] to define the repeat behavior,
-/// and is irrelevant for [`RepeatType::Off`].
+/// This is used along with [`SampleRepeatType`] and [`MidiRepeatType`] to
+/// define the repeat behavior.
 #[repr(u8)]
 #[non_exhaustive]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
