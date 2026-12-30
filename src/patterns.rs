@@ -509,7 +509,7 @@ step_params_struct! {
         #[0] velocity: u8,
         /// Selects the time between the "note on" and "note off" MIDI messages
         /// caused by this step.
-        #[1] note_length: u16,
+        #[1] note_length: NoteLength,
         /// Selects the value for whichever CC is associated with the
         /// "Filter Cutoff" knob on this channel (defaulting to CC#74).
         #[2] cc_filter_cutoff: u8,
@@ -1055,7 +1055,7 @@ impl From<u32> for TrackPlayMode {
 /// increments by 200 and 7600 represents 0 dB. Only whole decibels are
 /// selectable using the volume knob, but this representation can
 /// actually preserve differences as small as 0.005 dB.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SampleVolume(u16);
 
 impl SampleVolume {
@@ -1105,6 +1105,51 @@ impl SampleVolume {
 }
 
 impl FromRawStepParam for SampleVolume {
+    fn from_raw_step_param(raw: u16) -> Option<Self> {
+        Some(Self(raw))
+    }
+}
+
+/// The length of a MIDI note, stored internally in the same way the Play/Play+
+/// file format stores it, where 60 means one step and other values are
+/// fractions or multiples of that reference value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct NoteLength(u16);
+
+impl NoteLength {
+    /// The [`NoteLength`] value that represents one step.
+    pub const ONE_STEP: Self = Self(60);
+
+    /// The note length expressed as a number of 60ths of a step.
+    ///
+    /// This is the device's native encoding of note length.
+    pub fn as_60th_steps(self) -> u16 {
+        self.0
+    }
+
+    /// The note length expressed as an f32 coefficient of one step.
+    pub fn as_f32(self) -> f32 {
+        self.0 as f32 / Self::ONE_STEP.0 as f32
+    }
+
+    /// The note length expressed as a number of quarter steps.
+    ///
+    /// This assumes that the value is one of the increments selectable from
+    /// the knob on a Play/Play+ which moves in increments of 0.25. If a
+    /// future product with a backward-compatible project format ends up using
+    /// this field in a way where that doesn't hold anymore then this would
+    /// produce inaccurate results, but it should be correct for practical
+    /// purposes as of Play firmware 1.6.0 and Play+ firmware 1.3.0.
+    pub fn as_quarter_steps(self) -> u8 {
+        // We're assuming increments of one quarter here and therefore that
+        // the denominator would be 4 (before reducing) which is why this
+        // would produce incorrect results for values beyond what current
+        // firmware uses: the following would introduce rounding inaccuracy.
+        (self.0 / 15) as u8
+    }
+}
+
+impl FromRawStepParam for NoteLength {
     fn from_raw_step_param(raw: u16) -> Option<Self> {
         Some(Self(raw))
     }

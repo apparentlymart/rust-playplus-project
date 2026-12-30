@@ -496,3 +496,21 @@ fn test_synth_patch_acd() {
         .collect();
     assert_eq!(modifiers, &[(19, 1.0), (15, 1.0)]);
 }
+
+#[test]
+fn test_vp_midi_note_length() {
+    use crate::patterns::Pattern;
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[9]; // "various-patterns" has a selection of note lengths encoded in the steps of this track
+    // (the first four steps in this track are inactive and so note_length
+    // returns None for them)
+    let got: Vec<u8> = track
+        .steps()
+        .iter()
+        .filter_map(|s| s.midi_params().note_length().map(|l| l.as_quarter_steps()))
+        .collect();
+    let want: &[u8] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    assert_eq!(got, want);
+}
