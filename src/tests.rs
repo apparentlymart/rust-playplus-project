@@ -384,6 +384,39 @@ fn test_vp_repeat_mode_midi() {
 }
 
 #[test]
+fn test_vp_repeat_grid() {
+    use crate::patterns::{Pattern, RepeatGrid};
+    let pattern =
+        Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
+    let tracks = pattern.tracks();
+    let track = &tracks[15]; // "various-patterns" has a selection of repeat grid values encoded in the steps of this track
+    let got: Vec<(u8, u8)> = track
+        .steps()
+        .iter()
+        .map(|s| s.repeat_grid().unwrap().as_hits_steps())
+        .collect();
+    let want: &[(u8, u8)] = &[
+        (2, 1),
+        (3, 1),
+        (4, 1),
+        (8, 1),
+        (3, 4),
+        (4, 4),
+        (6, 4),
+        (8, 4),
+        (16, 4),
+        (2, 8),
+        (3, 8),
+        (4, 8),
+        (6, 8),
+        (8, 8),
+        (16, 8),
+        (32, 8),
+    ];
+    assert_eq!(got, want);
+}
+
+#[test]
 fn test_vp_chance_type() {
     use crate::patterns::{ChanceType, Pattern};
     let pattern =

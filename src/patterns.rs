@@ -282,6 +282,16 @@ protobuf_struct! {
             (self.sample_params().chance_type().map(|a| a.as_chance_type()), self.sample_params().chance_action())
         }
 
+        /// Returns the repeat grid selected for this step, if any.
+        ///
+        /// Note that this is only meaningful if the repeat type is set to
+        /// something other than "off".
+        pub fn repeat_grid(&self) -> Option<RepeatGrid> {
+            // The chance representation is the same for both track types,
+            // so we'll just use the sample version of it here.
+            self.sample_params().repeat_grid()
+        }
+
         /// Returns the parameters of this step interpreted as it would be in
         /// an audio (sample) track, i.e. track indicies 0-7.
         pub fn sample_params(&self) -> SampleStepParams<'_> {
@@ -727,6 +737,30 @@ pub enum RepeatGrid {
     EightHitEightStep = 13,
     SixteenHitEightStep = 14,
     ThirtyTwoHitEightStep = 15,
+}
+
+impl RepeatGrid {
+    /// Describes the grid as a number of hits over a number of steps, respectively.
+    pub fn as_hits_steps(self) -> (u8, u8) {
+        match self {
+            RepeatGrid::TwoHitOneStep => (2, 1),
+            RepeatGrid::ThreeHitOneStep => (3, 1),
+            RepeatGrid::FourHitOneStep => (4, 1),
+            RepeatGrid::EightHitOneStep => (8, 1),
+            RepeatGrid::ThreeHitFourStep => (3, 4),
+            RepeatGrid::FourHitFourStep => (4, 4),
+            RepeatGrid::SixHitFourStep => (6, 4),
+            RepeatGrid::EightHitFourStep => (8, 4),
+            RepeatGrid::SixteenHitFourStep => (16, 4),
+            RepeatGrid::TwoHitEightStep => (2, 8),
+            RepeatGrid::ThreeHitEightStep => (3, 8),
+            RepeatGrid::FourHitEightStep => (4, 8),
+            RepeatGrid::SixHitHeightStep => (6, 8),
+            RepeatGrid::EightHitEightStep => (8, 8),
+            RepeatGrid::SixteenHitEightStep => (16, 8),
+            RepeatGrid::ThirtyTwoHitEightStep => (32, 8),
+        }
+    }
 }
 
 impl FromRawStepParam for RepeatGrid {
