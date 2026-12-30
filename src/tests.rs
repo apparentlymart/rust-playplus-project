@@ -385,7 +385,7 @@ fn test_vp_repeat_mode_midi() {
 
 #[test]
 fn test_vp_repeat_grid() {
-    use crate::patterns::{Pattern, RepeatGrid};
+    use crate::patterns::Pattern;
     let pattern =
         Pattern::from_bytes(include_bytes!("testdata/various-params/patterns/0.pattern")).unwrap();
     let tracks = pattern.tracks();
