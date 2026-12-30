@@ -341,7 +341,7 @@ impl TrackVariationsMask {
     /// copy of that information.
     pub fn indices(self) -> impl Iterator<Item = u8> {
         let v = self.0;
-        (0_u8..15_u8).filter(move |idx| {
+        (0_u8..16_u8).filter(move |idx| {
             let mask = 1_u16 << idx;
             (v & mask) != 0
         })
