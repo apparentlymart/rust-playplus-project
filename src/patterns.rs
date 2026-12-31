@@ -915,6 +915,30 @@ pub enum ChanceType {
     SkipPlay { skip: u8, play: u8 },
 }
 
+impl ChanceType {
+    /// Returns the number of visits of an associated step that would be
+    /// required to cover all of the outcomes of this chance type, or `None`
+    /// if that's impossible to determine.
+    ///
+    /// "Impossible to determine" means that it's either [`Self::Percent`] or
+    /// [`Self::GroupWithLast`], because both of those rely on state from
+    /// outside of the chance type.
+    ///
+    /// Note that in play modes where the step is visited more than once, or
+    /// not visited at all, the result of this is harder to make use of. It's
+    /// also tricky if different steps in a track have different numbers of
+    /// required visits that don't have a common factor that's in range.
+    pub fn visits_required(self) -> Option<u16> {
+        match self {
+            ChanceType::Always => Some(1),
+            ChanceType::Percent(_) => None,
+            ChanceType::GroupWithLast => None,
+            ChanceType::PlaySkip { play, skip } => Some(play as u16 + skip as u16),
+            ChanceType::SkipPlay { skip, play } => Some(skip as u16 + play as u16),
+        }
+    }
+}
+
 /// Specifies which action should be performed for a [`Step`] based on its
 /// [`ChanceType`].
 ///
