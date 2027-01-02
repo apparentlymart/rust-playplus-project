@@ -1027,6 +1027,22 @@ pub enum MidiChannel {
     Synth(u8),
 }
 
+impl MidiChannel {
+    /// Returns the index into the slice returned by
+    /// [`crate::settings::Settings::midi_cc_mappings`] which contains the
+    /// mappings for this channel, if any.
+    ///
+    /// In particular, synth channels do not have CC mappings (they use patch
+    /// macros instead) and so this returns `None` for those.
+    pub fn project_cc_mappings_index(self) -> Option<usize> {
+        match self {
+            MidiChannel::Jack(ch) => Some(ch as usize),
+            MidiChannel::Usb(ch) => Some((ch + 16) as usize),
+            MidiChannel::Synth(_) => None,
+        }
+    }
+}
+
 impl FromRawStepParam for MidiChannel {
     fn from_raw_step_param(raw: u16) -> Option<Self> {
         let channel_num = (raw & 0xf) as u8;
